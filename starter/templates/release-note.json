@@ -1,0 +1,61 @@
+{
+  "name": "Release note",
+  "about": "Tell people about a new version: what changed, why, and how to get it.",
+  "anchor": "Release day",
+  "steps": [
+    {
+      "day": 0,
+      "time": "09:30",
+      "platform": "x",
+      "role": "What changed",
+      "brief": "Lead with the change people will notice first. Link in a reply.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "[NEED: version] is out: [NEED: the main change]"
+        },
+        {
+          "role": "reply",
+          "text": "Also: [NEED: two smaller changes]",
+          "delay_min": 1
+        },
+        {
+          "role": "reply",
+          "text": "Get it: [NEED: link]",
+          "delay_min": 1
+        }
+      ]
+    },
+    {
+      "day": 0,
+      "time": "10:00",
+      "platform": "linkedin",
+      "role": "What changed and why",
+      "brief": "Say who asked for the change and what was wrong before.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "[NEED: version] is out.\n\nBefore: [NEED: what was wrong]\nNow: [NEED: what happens instead]"
+        },
+        {
+          "role": "first_comment",
+          "text": "Full notes: [NEED: link]",
+          "delay_min": 1
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "time": "16:00",
+      "platform": "x",
+      "role": "A tip",
+      "brief": "Show how to use the main change.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "How to [NEED: the task] in the new version: [NEED: the steps]"
+        }
+      ]
+    }
+  ]
+}

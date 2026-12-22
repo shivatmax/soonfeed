@@ -1,0 +1,90 @@
+{
+  "name": "Honest build log",
+  "about": "Three weeks of saying what you did, what broke and what you learned.",
+  "anchor": "First day",
+  "steps": [
+    {
+      "day": 0,
+      "time": "09:30",
+      "platform": "linkedin",
+      "role": "Where things stand",
+      "brief": "Say what you are building and where it is today, rough edges included.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "I am building [NEED: what].\n\nToday it can [NEED: what works]. It cannot yet [NEED: what is missing]."
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "time": "16:00",
+      "platform": "x",
+      "role": "Something that broke",
+      "brief": "What broke, how you noticed and what you did.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "Broke this week: [NEED: what]"
+        },
+        {
+          "role": "reply",
+          "text": "The fix: [NEED: what you did]",
+          "delay_min": 2
+        }
+      ]
+    },
+    {
+      "day": 7,
+      "time": "09:30",
+      "platform": "linkedin",
+      "role": "A decision",
+      "brief": "A choice you made, what you gave up, and why.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "I decided to [NEED: the decision].\n\nWhat it costs: [NEED: what you gave up]\nWhy anyway: [NEED: the reason]"
+        }
+      ]
+    },
+    {
+      "day": 10,
+      "time": "16:00",
+      "platform": "x",
+      "role": "Small progress",
+      "brief": "Show one finished thing, however small.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "Done: [NEED: the thing]. Next: [NEED: what comes after]"
+        }
+      ]
+    },
+    {
+      "day": 14,
+      "time": "09:30",
+      "platform": "linkedin",
+      "role": "What I got wrong",
+      "brief": "Own one mistake and say what you do differently now.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "I thought [NEED: what you believed].\n\nI was wrong: [NEED: what happened]\n\nNow I [NEED: what changed]"
+        }
+      ]
+    },
+    {
+      "day": 21,
+      "time": "09:30",
+      "platform": "x",
+      "role": "Three weeks",
+      "brief": "Sum up using only things that happened.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "Three weeks of building in the open: [NEED: what changed since the start]"
+        }
+      ]
+    }
+  ]
+}

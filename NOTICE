@@ -1,0 +1,11 @@
+Soonfeed includes or builds on work by others:
+
+- soonfeed/tlds.json: lists of top-level domains from twitter-text, Copyright Twitter, Inc. and other contributors,
+  Apache License 2.0, in LICENSES/Apache-2.0.txt (https://github.com/twitter/twitter-text). Changed: only the lists were taken, saved as JSON.
+- The web app is built with packages under the MIT, Apache-2.0, 0BSD and OFL-1.1 licences. Each one is named with its licence text in
+  licenses.txt, which the build writes beside the built web app (/licenses.txt in the running app).
+- Typefaces in the built web app: Bricolage Grotesque, Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono, SIL Open Font License 1.1,
+  with each one's copyright in LICENSES/OFL-1.1.txt.
+
+LinkedIn and X are trademarks of their owners. Soonfeed is not made, checked or endorsed by them. Its previews are drawings of how a
+post usually looks, not the platforms' own code.

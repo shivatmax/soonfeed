@@ -1,0 +1,163 @@
+[
+ {
+  "text": "Hello Mac",
+  "count": 9
+ },
+ {
+  "text": "",
+  "count": 0
+ },
+ {
+  "text": "Try it: https://github.com/example/acorn",
+  "count": 31
+ },
+ {
+  "text": "github.com/example/acorn",
+  "count": 23
+ },
+ {
+  "text": "youtu.be/abcdEFGhijk",
+  "count": 23
+ },
+ {
+  "text": "See acorn-app.pages.dev now",
+  "count": 31
+ },
+ {
+  "text": "Two links https://a.co/x and http://example.com/very/long/path?x=1#y",
+  "count": 61
+ },
+ {
+  "text": "नमस्ते दुनिया",
+  "count": 13
+ },
+ {
+  "text": "日本語テスト",
+  "count": 12
+ },
+ {
+  "text": "👍",
+  "count": 2
+ },
+ {
+  "text": "👨‍👩‍👧‍👦 family",
+  "count": 9
+ },
+ {
+  "text": "👍🏽 ok",
+  "count": 5
+ },
+ {
+  "text": "🇮🇳 India",
+  "count": 8
+ },
+ {
+  "text": "❤️",
+  "count": 2
+ },
+ {
+  "text": "1️⃣ first",
+  "count": 8
+ },
+ {
+  "text": "© 2026",
+  "count": 6
+ },
+ {
+  "text": "It’s “quoted” — ok…",
+  "count": 20
+ },
+ {
+  "text": "a\nb\n\nc",
+  "count": 6
+ },
+ {
+  "text": "fn + ⌃ or ⌘J",
+  "count": 14
+ },
+ {
+  "text": "café",
+  "count": 4
+ },
+ {
+  "text": "café",
+  "count": 4
+ },
+ {
+  "text": "curl -fsSL https://raw.githubusercontent.com/example/acorn/main/packaging/install.sh | bash",
+  "count": 41
+ },
+ {
+  "text": "report.pdf and index.html",
+  "count": 25
+ },
+ {
+  "text": "v1.5.0 is out",
+  "count": 13
+ },
+ {
+  "text": "node.js and next.js",
+  "count": 19
+ },
+ {
+  "text": "example.zip",
+  "count": 23
+ },
+ {
+  "text": "mail me@example.com",
+  "count": 19
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "count": 281
+ },
+ {
+  "text": "end of sentence.Next one",
+  "count": 34
+ },
+ {
+  "text": "www.example.com.",
+  "count": 24
+ },
+ {
+  "text": "(https://example.com/a_(b))",
+  "count": 25
+ },
+ {
+  "text": "foo.in bar",
+  "count": 27
+ },
+ {
+  "text": "@user hi #tag",
+  "count": 13
+ },
+ {
+  "text": "→ arrow",
+  "count": 8
+ },
+ {
+  "text": "https://example",
+  "count": 15
+ },
+ {
+  "text": "ok.ok",
+  "count": 5
+ },
+ {
+  "text": "🫶🏻",
+  "count": 2,
+  "note": "newer than twitter-text 3.1.0, which says 4; X rules page: every emoji is 2"
+ },
+ {
+  "text": "𝗕𝗼𝗹𝗱",
+  "count": 8
+ },
+ {
+  "text": "½ ™ €",
+  "count": 7
+ },
+ {
+  "text": "​zero",
+  "count": 5
+ }
+]

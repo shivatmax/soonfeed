@@ -1,0 +1,131 @@
+{
+  "name": "Launch, two weeks",
+  "about": "A week of showing the problem and the work, the launch, then a week of answering what people asked.",
+  "anchor": "Launch day",
+  "steps": [
+    {
+      "day": -7,
+      "time": "09:30",
+      "platform": "linkedin",
+      "role": "The problem",
+      "brief": "Describe the problem in the words of someone who has it. Do not mention the launch yet.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "[NEED: the moment the problem shows up]\n\n[NEED: what people do about it today, and why that falls short]"
+        }
+      ]
+    },
+    {
+      "day": -5,
+      "time": "16:00",
+      "platform": "x",
+      "role": "A first look",
+      "brief": "Show one real piece of the work. One picture or short clip is enough.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "Working on this: [NEED: one thing it does]"
+        },
+        {
+          "role": "reply",
+          "text": "Why it matters: [NEED: the problem it removes]",
+          "delay_min": 5
+        }
+      ]
+    },
+    {
+      "day": -2,
+      "time": "09:30",
+      "platform": "linkedin",
+      "role": "Why now",
+      "brief": "Say why you built it and who it is for. Give the date it arrives.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "[NEED: why you started]\n\nIt is for [NEED: who], and it arrives on [NEED: day]."
+        },
+        {
+          "role": "first_comment",
+          "text": "[NEED: where to follow along]",
+          "delay_min": 1
+        }
+      ]
+    },
+    {
+      "day": 0,
+      "time": "09:30",
+      "platform": "linkedin",
+      "role": "Launch",
+      "brief": "Say what it is, who it is for and how to try it. Put the link in the first comment.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "[NEED: name] is out today.\n\nIt [NEED: what it does] for [NEED: who].\n\n[NEED: what it costs]"
+        },
+        {
+          "role": "first_comment",
+          "text": "Try it here: [NEED: link]",
+          "delay_min": 1
+        }
+      ]
+    },
+    {
+      "day": 0,
+      "time": "10:00",
+      "platform": "x",
+      "role": "Launch",
+      "brief": "The same news in a few lines. Put the link in a reply.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "[NEED: name] is out. [NEED: what it does, in one sentence]"
+        },
+        {
+          "role": "reply",
+          "text": "Try it: [NEED: link]",
+          "delay_min": 1
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "time": "16:00",
+      "platform": "x",
+      "role": "What people asked",
+      "brief": "Answer the most common real question. If nobody asked yet, answer the one you expect and say so.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "A question about [NEED: name]: [NEED: the question]\n\n[NEED: the honest answer]"
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "time": "09:30",
+      "platform": "linkedin",
+      "role": "How it works",
+      "brief": "Explain one part plainly, including what it does not do.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "[NEED: the part you are explaining]\n\n[NEED: how it works, step by step]\n\nWhat it does not do yet: [NEED: the limit]"
+        }
+      ]
+    },
+    {
+      "day": 7,
+      "time": "09:30",
+      "platform": "linkedin",
+      "role": "One week on",
+      "brief": "Report what happened with real facts only. Say what you will change.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "One week since [NEED: name] came out.\n\n[NEED: what happened]\n\n[NEED: what you will change next]"
+        }
+      ]
+    }
+  ]
+}

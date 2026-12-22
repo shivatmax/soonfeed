@@ -1,0 +1,19 @@
+.line-flat { position: relative; }
+.line-row { display: flex; } .line-row.above { align-items: flex-end; padding-bottom: 24px; } .line-row.below { align-items: flex-start; padding-top: 24px; }
+.line-row .line-card { position: relative; flex: none; }
+.line-pole { position: absolute; width: 4px; height: 52px; background: var(--ink); }
+.above .line-pole { bottom: -50px; } .below .line-pole { top: -50px; }
+.line-band { height: 54px; }
+.line-marks { position: relative; height: 0; z-index: 1; }
+.line-marks > * { position: absolute; top: -27px; transform: translate(-50%, -50%); }
+.line-peg { width: 18px; height: 18px; border: 4px solid var(--ink); border-radius: 50%; background: var(--surface); }
+.line-day { padding: 5px 11px; border-radius: var(--pill); background: var(--ground); color: var(--ink); font: 700 16px/1.1 var(--display); white-space: nowrap; }
+
+.line-up { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 16px; }
+.line-run, .line-stop { grid-column: 1; }
+.line-run { min-height: 22px; } .line-run:first-child { border-radius: 11px 11px 0 0; }
+.line-stop { position: relative; min-height: 100%; } .line-stop:first-child { border-radius: 11px 11px 0 0; } .line-stop:nth-last-child(2) { border-radius: 0 0 11px 11px; }
+.line-stop::after { content: ""; position: absolute; left: 50%; top: 24px; width: 18px; height: 18px; border: 4px solid var(--ink); border-radius: 50%; background: var(--surface); transform: translate(-50%, -50%); }
+.line-up .line-between { grid-column: 2; display: flex; align-items: center; min-height: 60px; }
+.line-up .line-card { grid-column: 2; min-width: 0; padding: 5px 0; }
+.line-up { max-width: 760px; }

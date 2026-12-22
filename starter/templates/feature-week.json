@@ -1,0 +1,77 @@
+{
+  "name": "Feature week",
+  "about": "One feature, five days, a different angle each day.",
+  "anchor": "First day",
+  "steps": [
+    {
+      "day": 0,
+      "time": "09:30",
+      "platform": "linkedin",
+      "role": "The job it does",
+      "brief": "Start from the task someone is trying to finish.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "[NEED: the task]\n\nThis week: [NEED: the feature] and how it helps with that."
+        }
+      ]
+    },
+    {
+      "day": 1,
+      "time": "16:00",
+      "platform": "x",
+      "role": "Show it",
+      "brief": "A short clip or one picture of it working.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "[NEED: the feature] in use: [NEED: what the clip shows]"
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "time": "09:30",
+      "platform": "linkedin",
+      "role": "A real use",
+      "brief": "Walk through one example you can stand behind. Your own use is fine.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "How [NEED: who] uses [NEED: the feature]:\n\n[NEED: the example]"
+        },
+        {
+          "role": "first_comment",
+          "text": "Try it: [NEED: link]",
+          "delay_min": 1
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "time": "16:00",
+      "platform": "x",
+      "role": "The detail",
+      "brief": "One decision you made while building it, and the reason.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "We chose [NEED: the decision] because [NEED: the reason]."
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "time": "09:30",
+      "platform": "x",
+      "role": "Ask",
+      "brief": "Ask one specific question you want the answer to.",
+      "parts": [
+        {
+          "role": "body",
+          "text": "If you use [NEED: the feature]: [NEED: your question]"
+        }
+      ]
+    }
+  ]
+}

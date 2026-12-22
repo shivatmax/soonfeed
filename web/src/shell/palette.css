@@ -1,0 +1,26 @@
+.palette-back { position: fixed; inset: 0; z-index: 49; background: rgb(27 18 56 / 0.7); }
+.palette { position: fixed; z-index: 50; top: 12vh; left: 50%; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); border-radius: var(--r3); background: var(--surface); color: var(--ink); box-shadow: var(--lift); overflow: hidden; }
+.palette-top { display: flex; align-items: center; gap: 10px; padding: 0 10px 0 20px; box-shadow: 0 1px 0 var(--rule); }
+.palette-top > svg { flex: none; }
+.palette [cmdk-input] { flex: 1; width: 100%; min-width: 0; min-height: 60px; padding: 0; border: 0; background: none; font: 700 22px/28px var(--display); outline: none; }
+.palette-top:focus-within { box-shadow: inset 0 -3px 0 var(--focus); }
+.palette [cmdk-list] { max-height: min(56vh, 520px); overflow: auto; overscroll-behavior: contain; padding: 8px; }
+.palette [cmdk-group-heading] { padding: 10px 12px 4px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.palette [cmdk-item] { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border-radius: var(--r1); font-weight: 600; cursor: pointer; }
+.palette [cmdk-item][data-selected="true"] { background: var(--tint); box-shadow: inset 0 0 0 2px var(--ink); }
+.palette [cmdk-item] > svg { flex: none; }
+.palette .stamp { width: 40px; height: 40px; border-radius: 10px; }
+.palette-words { display: grid; flex: 1; min-width: 0; }
+.palette-words .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-words .small { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.palette [cmdk-empty] { padding: 24px 12px; color: var(--ink-2); }
+/* at the top and short, so the keyboard does not cover it */
+@media (max-width: 699px) {
+  .palette { top: calc(8px + env(safe-area-inset-top)); width: calc(100vw - 16px); }
+  .palette [cmdk-input] { font-size: 19px; }
+  .palette [cmdk-list] { max-height: 48svh; }
+}
+
+/* the project menu beside it: dots readable on paper, and a long list scrolls */
+.menu-wrap > .project + .menu { max-height: min(70dvh, 560px); overflow-y: auto; }
+.menu .dot { box-shadow: 0 0 0 2px var(--rule); }
