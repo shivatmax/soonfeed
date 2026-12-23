@@ -44,9 +44,23 @@ for (const [name, t] of Object.entries(themes)) {
       const past = t[calendar.match(/\.cal-past\.cal-slot \{ background: var\(--([\w-]+)\)/)![1]!]!, rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
       for (const p of PARTS) { const open = rgb(over(t[`part-${p.id}`]! + "1c", t.surface!)); expect({ part: p.id, apart: rgb(past).reduce((sum, c, i) => sum + Math.abs(c - open[i]!), 0) }).toMatchObject({ apart: expect.toSatisfy((n: number) => n >= 20) }); }
     });
+    it("words on a calendar leaf and the menu's icons are readable", () => {
+      const mix = (k: string, share: number) => over(t[k]! + Math.round(share * 255).toString(16), t.surface!);
+      for (const p of PARTS) expect(ratio(t.ink!, mix(`part-${p.id}`, 0.46))).toBeGreaterThanOrEqual(4.5);
+      for (const k of [...PARTS.map((p) => `part-${p.id}`), "moss", "edge"]) for (const share of [0.26, 0.68]) expect({ k, share, r: ratio(t.ink!, mix(k, share)) }).toMatchObject({ r: expect.toSatisfy((n: number) => n >= 3) });
+    });
+    it("words that cross a pine are readable at every hour", () => {
+      for (const h of HOURS) { const near = skyAt(h, name === "dark")[4]; for (const k of ["ink", "ink-2"]) expect(ratio(t[k]!, over((name === "dark" ? "#ffffff" : "#1f2733") + (name === "dark" ? "14" : "12"), near))).toBeGreaterThanOrEqual(4.5); }
+    });
     it("has a dot colour for each part of the day", () => { for (const p of PARTS) expect(t[`part-${p.id}`]).toMatch(/^#/); });
   });
 }
+
+it("what you press is 44px for a thumb, and smaller only for a mouse", () => {
+  expect([...css.matchAll(/(@media[^{]*\{[^{]*)?:?[^{}]*\{[^{}]*--ctl: (\d+)px/g)].map((m) => [m[1]?.match(/@media ([^{]*) \{/)?.[1], m[2]])).toEqual([[undefined, "44"], ["(hover: hover) and (pointer: fine)", "36"]]);
+  const ui = readFileSync("src/ui/ui.css", "utf8");
+  for (const c of [".btn", ".input"]) expect(ui.match(new RegExp(`^\\${c} \\{[^}]*`, "m"))![0]).toContain("min-height: var(--ctl)");
+});
 
 it("every hour belongs to one part of the day", () => {
   expect([0, 4.99, 5, 10.9, 11, 15, 18, 21.9, 22, 23.9].map((h) => partOf(h).id)).toEqual(["night", "night", "morning", "morning", "midday", "late", "evening", "evening", "night", "night"]);

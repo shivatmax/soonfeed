@@ -111,3 +111,22 @@ ul.checks span { padding-top: .02em; }
 .video .end h1 { max-width: none; }
 .video .end .brand { justify-content: center; font-size: 56px; gap: 24px; }
 .video .end .brand i { width: 40px; height: 40px; border-radius: 12px; }
+/* in a wide video the picture or clip is the point: it gets the height, and the brand sits in the corner beside the caption */
+.video.s-16x9 .page:has(.main.pics) { --safe-t: 44px; --safe-b: 40px; }
+.video.s-16x9 .main.pics { gap: 24px; }
+.video.s-16x9 .main.pics h2 { font-size: calc(58px * var(--fit)); }
+.video.s-16x9 .main.pics ~ .cap { max-width: 1240px; padding: 12px 32px; font-size: calc(42px * var(--fit)); }
+.video.s-16x9 .main.pics ~ .cap.follow { padding: 0; font-size: calc(54px * var(--fit)); }
+.video.s-16x9 .main.pics ~ .cap.follow .grp { padding: 10px 28px; border-radius: 24px; }
+.video.s-16x9 .inner:has(.main.pics) .brand { position: absolute; left: 0; bottom: 14px; max-width: 220px; overflow: hidden; }
+.video .frame { position: relative; }
+.video .ring { position: absolute; border-radius: 50%; border: 6px solid #ffffff; box-shadow: 0 0 0 5px var(--accent), 0 0 0 8px rgb(10 14 24 / .45), inset 0 0 0 5px var(--accent); }
+/* captions that follow the voice: large, one short group at a time, the word being said marked */
+.video .cap.follow { display: grid; justify-items: center; align-items: end; padding: 0; background: none; color: inherit; font-size: calc(64px * var(--fit)); }
+.video.s-9x16 .cap.follow { font-size: calc(72px * var(--fit)); }
+.video.s-1x1 .cap.follow { font-size: calc(58px * var(--fit)); }
+.cap.follow .grp { grid-area: 1 / 1; max-width: 100%; padding: 16px 36px; border-radius: 30px; background: var(--ink); color: var(--bg); text-wrap: balance; }
+.cap.follow .cw { display: inline-block; line-height: 1.1; border-radius: .2em; }
+/* the mark is drawn around the word, so no word moves when it lights up */
+.cap.follow .cw.on { background: var(--chip); color: var(--on-chip); box-shadow: 0 0 0 .08em var(--chip); }
+.t-color .cap.follow .cw.on { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 .08em var(--bg); }

@@ -9,6 +9,7 @@ const KNOWN: Record<string, [string, string]> = {
   "rubric.md": ["Rubric", "How each draft is scored before it reaches you."],
   "platforms/linkedin.md": ["LinkedIn rules", "Length, layout and link habits on LinkedIn."],
   "platforms/x.md": ["X rules", "Length, threads and link habits on X."],
+  "stories.md": ["Stories", "Your answers to the questions before writing. They count as facts."],
   "gold/README.md": ["About gold posts", "What to put in this folder."],
 };
 export const describeFile = (name: string): [string, string] =>

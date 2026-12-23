@@ -17,13 +17,16 @@ you can't tell). That runs inside the clone, so give every file its full path.
 1. `soonfeed numbers due PROJECT` lists posts that are missing numbers. Ask the person for them.
 2. Type a reading: `soonfeed numbers add PROJECT 12 impressions=1200 reactions=30 comments=4`.
 3. From a file they exported themselves: `soonfeed numbers import PROJECT export.xlsx` previews; add `--apply` once they agree.
-4. `soonfeed learn PROJECT --table` prints the computed numbers. Use them to update `memory/playbook.md` in the project folder yourself: keep its
+4. `soonfeed learn PROJECT --table` prints the computed numbers, only from readings at a like age (day 7, day 3, or two weeks on). `compared`
+   says `higher` or `lower` only for a clear gap with 5 posts a side. Use them to update `memory/playbook.md` in the project folder yourself: keep its
    headings, and give each rule its evidence and how many posts it rests on. Or let the engine chosen in Settings do it: `soonfeed learn PROJECT`.
 5. Report what to repeat, what to drop and one thing to try, each with how many posts it rests on.
+6. `soonfeed numbers range PROJECT 12` says what posts like a planned one got before. For comments, `soonfeed numbers reply PROJECT 12 --comment "..."`
+   drafts an answer from the facts. The person posts it.
 
 ## Good
 
-Fewer than five posts means "tentative". Compare a post with the project's own median, not with other people.
+Fewer than five posts means "tentative", and "can't tell yet" is an answer. Say a range as past results, never as a promise. Compare a post with the project's own median, not with other people.
 
 ## Never
 

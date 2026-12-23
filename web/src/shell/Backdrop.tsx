@@ -35,6 +35,9 @@ const hourIn = (ms: number, tz: string | null) => {
   const d = new Date(ms); return d.getHours() + d.getMinutes() / 60;
 };
 
+/** A few pines on the near hill: how far across, how far up the hills, how wide. */
+const PINES = [[25.5, 0.36, 15], [26.9, 0.34, 22], [28.8, 0.36, 13], [82.5, 0.18, 19], [84.3, 0.185, 28], [86.8, 0.22, 16], [95.5, 0.31, 21]] as const;
+
 export function Backdrop() {
   const dark = useTheme() === "dark", now = useNow(), chosen = useSyncExternalStore(subscribe, () => shown), tz = useSyncExternalStore(subscribe, () => zone);
   const hour = chosen ?? hourIn(now, tz);
@@ -48,6 +51,7 @@ export function Backdrop() {
         <path className="far" d="M0 92C190 30 380 36 600 84s420 40 600-20v136H0z" />
         <path className="near" d="M0 146c240-44 430-30 660 2s380 14 540-32v84H0z" />
       </svg>
+      {PINES.map(([x, up, size]) => <svg key={x} className="sky-pine" viewBox="0 0 20 34" style={{ left: `${x}%`, bottom: `calc(var(--hills) * ${up})`, width: size }}><path d="M10 0l6 11h-3l5 9h-4l6 10H0l6-10H2l5-9H4z" /></svg>)}
     </div>
   );
 }

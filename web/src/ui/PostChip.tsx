@@ -11,7 +11,7 @@ import type { Post } from "@/lib/types";
 import { MovePopover } from "@/screens/calendar/MovePopover";
 import { dayOf, isMovable, nextDayPlan, nudge, type Plan, upcomingTime, usualTime } from "@/screens/calendar/dropRules";
 import { focusPost, useMove } from "@/screens/calendar/useMove";
-import { Icon, PlatformMark, StateBadge } from "./index";
+import { Icon, Leaf, PlatformMark, StateBadge } from "./index";
 import "./PostChip.css";
 
 /** "09:30", in the project's zone: the same clock that places the post in the calendar. */
@@ -48,11 +48,14 @@ export function PostChip({ post, onOpen, showDay, menu, dragHandleRef, roomy }: 
   const slug = useSlug(), go = useNavigate(), tz = useProject().data?.tz ?? post.tz;
   const open = () => (onOpen ? onOpen(post) : void go(`/${slug}/write/${post.id}`));
   const picture = chipPicture(post), when = chipTime(post, tz, showDay);
+  // a list across days has the day at its side, so the words only need the time
+  const ms = postMs(post), leaf = roomy && showDay !== undefined;
   return (
-    <article ref={dragHandleRef} className={`chip-card chip-${post.state} ${roomy ? "chip-roomy" : ""}`} data-post={post.id}>
+    <article ref={dragHandleRef} className={`chip-card chip-${post.state} ${roomy ? "chip-roomy" : ""} ${leaf ? "chip-dated" : ""}`} data-post={post.id}>
+      {leaf && <Leaf date={ms === null ? null : localDate(ms, tz)} time={ms === null ? null : localTime(ms, tz)} icon={post.state === "idea" ? "ideas" : "edit"} />}
       {roomy && picture && <img className="chip-side" src={fileUrl(slug, picture.asset)} alt="" loading="lazy" draggable={false} />}
       <button type="button" className="chip-open" onClick={open} aria-label={`${SITE[post.platform]}, ${when}, ${post.title}, ${STATE_WORD[post.state]}${post.needs.length ? `. ${post.needs.join(". ")}` : ""}`}>
-        <span className="chip-head"><PlatformMark platform={post.platform} size={18} /><time title={ownTime(post, tz)}>{when}</time></span>
+        <span className="chip-head"><PlatformMark platform={post.platform} size={18} /><time title={ownTime(post, tz)}>{leaf ? chipTime(post, tz) : when}</time></span>
         <span className="chip-words">{post.title}</span>
         {picture && !roomy && <img className="chip-pic" src={fileUrl(slug, picture.asset)} alt="" loading="lazy" draggable={false} />}
         <span className="chip-state"><StateBadge state={post.state} /></span>

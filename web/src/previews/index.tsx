@@ -5,6 +5,7 @@
       Optional props beyond the basics: foldRule "current" (3 lines, default) | "new" (7 text only, 3 with media or a link);
       xLayout "grid" (default) | "swipe" for 2 to 4 images; onFold({hidden}): whether the first post has text behind
       "…more" (measured, LinkedIn) or "Show more" (over 280 weighted, X). It does not change when the reader expands.
+    - DeviceFrame: the phone or browser window to put posts in, so the two sizes look as different as they are.
     - approximateNotes(platform, parts): string[] of what the preview can only guess; print beside the card.
     - needsApproximateNote(platform, parts): boolean, the same question.
     - linkedInFoldLines(rule, hasMedia): number of lines before the fold.
@@ -14,6 +15,7 @@ import { LinkedInPost } from "./LinkedIn";
 import { XPost } from "./X";
 import "./preview.css";
 
+export { DeviceFrame } from "./Frame";
 export { linkedInFoldLines } from "./LinkedIn";
 export { approximateNotes, needsApproximateNote } from "./notes";
 

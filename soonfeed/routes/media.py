@@ -9,7 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter, Form, UploadFile
 
-from .. import posts
+from .. import library, posts
 from ..api import Body, guard, open_project
 from ..pipeline import images
 from ..video import cards, chrome, page, spec
@@ -49,6 +49,18 @@ def options(slug: str):
     ws = open_project(slug).ws
     return {"browser": bool(chrome.find()), "ffmpeg": bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "say": bool(shutil.which("say")),
             "audio": _audio_names(ws), "picture": images.status()}
+
+
+@router.get("/moments/{asset_id}")
+@guard
+def moments(slug: str, asset_id: int):
+    """Where a recording was clicked, or nothing for any other clip."""
+    con = open_project(slug)
+    library.get(con, asset_id)
+    try:
+        return spec.focus_steps(con, {"asset_id": asset_id, "focus": "recorded"})
+    except posts.Invalid:
+        return []
 
 
 @router.post("/preview")

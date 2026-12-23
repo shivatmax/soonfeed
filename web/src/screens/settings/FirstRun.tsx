@@ -7,10 +7,12 @@ import type { Project } from "@/lib/types";
 import { Button, Field, useToast } from "@/ui";
 import { fillFacts } from "../library/memoryFiles";
 import { readMemory, writeMemory } from "../library/memoryStore";
+import { useVoiceActions } from "../ideas/api";
+import { onePast, pasted, PastPosts } from "../ideas/Voice";
 import { ZoneField } from "./ProjectForm";
 import { useSaveProject, isZone } from "./save";
 
-const STEPS = ["Name and time zone", "Who you are", "The facts"];
+const STEPS = ["Name and time zone", "Who you are", "The facts", "Your voice"];
 
 export function FirstRun({ project, done }: { project: Project; done: () => void }) {
   const slug = useSlug(), qc = useQueryClient(), save = useSaveProject(), toast = useToast();
@@ -20,6 +22,8 @@ export function FirstRun({ project, done }: { project: Project; done: () => void
   const { linkedin, x } = project.profiles;
   const [li, setLi] = useState({ name: linkedin.name, headline: linkedin.headline }), [tw, setTw] = useState({ name: x.name, handle: x.handle });
   const [facts, setFacts] = useState({ what: project.about, does: "", links: "" });
+
+  const [past, setPast] = useState(onePast), voice = useVoiceActions();
 
   const next = () => { setProblem(""); if (step === STEPS.length - 1) done(); else setStep(step + 1); };
   const submit = async () => {
@@ -31,6 +35,10 @@ export function FirstRun({ project, done }: { project: Project; done: () => void
       if (step === 2 && Object.values(facts).some((v) => v.trim())) {
         await writeMemory(qc, slug, "facts.md", fillFacts(await readMemory(slug, "facts.md"), facts)); // read just before writing
         toast.say("Facts saved");
+      }
+      if (step === 3 && pasted(past).length) {
+        await voice.gold(pasted(past));
+        toast.say("Past posts saved");
       }
       next();
     } catch (e) { setProblem((e as Error).message); } finally { setBusy(false); }
@@ -58,6 +66,10 @@ export function FirstRun({ project, done }: { project: Project; done: () => void
           <Field label="What is it?" hint="One or two sentences."><textarea className="input" rows={2} value={facts.what} onChange={(e) => setFacts({ ...facts, what: e.target.value })} /></Field>
           <Field label="What does it do today?" hint="One thing per line."><textarea className="input" rows={4} value={facts.does} onChange={(e) => setFacts({ ...facts, does: e.target.value })} /></Field>
           <Field label="Links" hint="One per line."><textarea className="input" rows={2} value={facts.links} onChange={(e) => setFacts({ ...facts, links: e.target.value })} /></Field>
+        </>}
+        {step === 3 && <>
+          <p>Paste up to 5 posts you wrote and liked. The writer learns how you sound from them.</p>
+          <PastPosts value={past} onChange={setPast} />
         </>}
         {problem && <p className="set-bad" role="alert">{problem}</p>}
         <div className="set-row">

@@ -4,7 +4,7 @@
 /* the list */
 .camp-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); max-width: 900px; }
 .camp-cards > li { min-width: 0; }
-.camp-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s4); height: 100%; padding: 20px; border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); color: var(--ink); text-decoration: none; }
+.camp-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s4); height: 100%; padding: 20px; border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); color: var(--ink); text-decoration: none; }
 .camp-card:hover { border-color: var(--edge); }
 .camp-card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s4); }
 .camp-card h2 { overflow-wrap: anywhere; }
@@ -18,7 +18,7 @@
 /* the days, with a mark for each post */
 .camp-strip { display: flex; align-items: stretch; gap: 4px; min-width: 0; }
 .camp-col-day { display: flex; flex: 1 1 0; flex-direction: column; gap: 6px; min-width: 0; }
-.camp-blocks { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 6px 0; border-radius: var(--r1); background: var(--sunken); }
+.camp-blocks { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: var(--ctl); padding: 6px 0; border-radius: var(--r1); background: var(--sunken); }
 .camp-block { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .camp-block > * { flex: none; }
 .camp-tag { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--good-bg); color: var(--good); }
@@ -46,11 +46,11 @@
 .camp-line { min-width: 0; }
 .camp-between { display: flex; align-items: center; gap: var(--s1); min-height: 52px; margin-left: 16px; padding-left: 16px; border-left: 2px solid var(--rule); }
 .camp-between .btn { color: var(--ink-2); }
-.camp-gap-btn, .camp-gap-still { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--ink-2); font: 500 14px/1 var(--body); white-space: nowrap; }
+.camp-gap-btn, .camp-gap-still { display: inline-flex; align-items: center; min-height: var(--ctl); padding: 0 10px; color: var(--ink-2); font: 500 14px/1 var(--body); white-space: nowrap; }
 .camp-gap-btn { border: 0; border-radius: var(--r1); background: none; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; }
 .camp-gap-btn:hover { background: var(--tint); color: var(--ink); }
 .camp-node { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
-.camp-day { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s2); min-height: 44px; }
+.camp-day { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s2); min-height: var(--ctl); }
 .camp-day b { font-weight: 650; }
 .camp-day > span { color: var(--ink-2); white-space: nowrap; }
 .camp-order { display: flex; margin-left: auto; }
@@ -64,7 +64,7 @@
 .camp-loose ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: var(--s4); }
 .camp-loose li { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s2); min-width: 0; }
 
-.camp-preview { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s4); width: 100%; max-width: 640px; min-width: 0; padding: var(--s4); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); scroll-margin-top: calc(var(--top) + 8px); }
+.camp-preview { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s4); width: 100%; max-width: 640px; min-width: 0; padding: var(--s4); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); scroll-margin-top: calc(var(--top) + 8px); }
 .camp-preview header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
 .camp-preview header p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .camp-preview header time { font-weight: 650; }
@@ -85,7 +85,7 @@
 .camp-step { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-bg); color: var(--accent-ink); font: 650 14px/1 var(--body); }
 .camp-from { display: grid; align-content: start; gap: var(--s3); margin: 0; padding: 0; border: 0; min-width: 0; }
 .camp-from legend { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); padding: 0; font: 650 16px/22px var(--body); }
-.camp-from label { position: relative; display: flex; min-height: 44px; padding: var(--s3) var(--s4); border-radius: var(--r2); box-shadow: inset 0 0 0 1px var(--edge); cursor: pointer; }
+.camp-from label { position: relative; display: flex; min-height: var(--ctl); padding: var(--s3) var(--s4); border-radius: var(--r2); box-shadow: inset 0 0 0 1px var(--edge); cursor: pointer; }
 .camp-from label:hover { background: var(--tint); }
 .camp-from label:has(:checked) { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-bg); }
 .camp-from label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -92,6 +92,7 @@ export function useMade(work: Work): number[] {
 export function AssetPick({ label, kind, value, onChange }: { label: string; kind: "image" | "video"; value: number | null; onChange: (id: number | null) => void }) {
   const slug = useSlug(), assets = useAssets("", kind), chosen = assets.data?.find((a) => a.id === value);
   return (
+    <>
     <div className="make-pick">
       <label className="field"><span>{label}</span>
         <select className="input" value={value ?? ""} onChange={(e) => onChange(Number(e.target.value) || null)}>
@@ -101,6 +102,8 @@ export function AssetPick({ label, kind, value, onChange }: { label: string; kin
       </label>
       {chosen && (chosen.kind === "video" ? <video className="make-picked" src={fileUrl(slug, chosen)} muted preload="metadata" aria-hidden="true" /> : <img className="make-picked" src={fileUrl(slug, chosen)} alt="" />)}
     </div>
+    {kind === "video" && assets.data?.length === 0 && <p className="small">To film an app on this computer, use <code>soonfeed record</code>.</p>}
+    </>
   );
 }
 

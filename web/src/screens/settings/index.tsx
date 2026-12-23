@@ -6,6 +6,7 @@ import { Button, Failed, Icon, type IconName, Loading } from "@/ui";
 import { CopyPath } from "../library/CopyPath";
 import { factsEmpty } from "../library/memoryFiles";
 import "../library/library.css";
+import { YourVoice } from "../ideas/Voice";
 import { FirstRun } from "./FirstRun";
 import { Look } from "./Look";
 import { ProfileCard } from "./Profile";
@@ -31,7 +32,7 @@ function Page() {
   if (!project.data) return <>{head}<Loading /></>;
   const empty = !!memory.data && factsEmpty(memory.data.find((f) => f.name === "facts.md")?.text ?? "");
   if (empty && !started) setStarted(true); // stays open while its own save fills the facts
-  const contents: [string, IconName, string][] = [["project", "settings", "Project"], ["you", "eye", "You on each site"], ...(Engine ? [["engine", "edit", "Writing engine"] as [string, IconName, string]] : []), ["look", "moon", "Light or dark"], ["folder", "library", "Folder and backup"]];
+  const contents: [string, IconName, string][] = [["project", "settings", "Project"], ["you", "eye", "You on each site"], ["voice", "star", "Your voice"], ...(Engine ? [["engine", "edit", "Writing engine"] as [string, IconName, string]] : []), ["look", "moon", "Light or dark"], ["folder", "library", "Folder and backup"]];
   return (
     <div className="set">
       {head}
@@ -49,6 +50,7 @@ function Page() {
             <ProfileCard project={project.data} platform="x" />
           </div>
         </section>
+        <section className="set-panel" id="set-s-voice" aria-labelledby="set-voice"><YourVoice /></section>
         {Engine && <section className="set-panel" id="set-s-engine" aria-label="Writing engine"><Suspense fallback={<Loading rows={1} />}><Engine /></Suspense></section>}
         <Look />
         <Folder folder={project.data.folder} />

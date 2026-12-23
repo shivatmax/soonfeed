@@ -9,11 +9,16 @@
 
   /* the dot beside each part of the day, never behind words */
   --part-morning: #f2b27a; --part-midday: #edc94f; --part-late: #e58f6b; --part-evening: #9b89d3; --part-night: #6a7fe0;
+  --moss: #7fba8d; /* with the five above: the colours of the menu's icons */
 
+  --card: 0 1px 0 rgb(31 39 51 / 0.04), 0 2px 6px -1px rgb(31 39 51 / 0.07); --press: inset 0 -2px 0 rgb(16 28 52 / 0.22);
   --lift: 0 12px 32px -8px rgb(31 39 51 / 0.22);
   --body: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --display: "Bricolage Grotesque Variable", var(--body);
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
 
+  /* anything you press: a thumb needs 44px, a mouse does not */
+  --ctl: 44px;
   --pad: 16px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
   --r1: 8px; --r2: 12px; --r3: 16px; --pill: 999px;
@@ -27,8 +32,10 @@
   --accent: #82b1ff; --on-accent: #0f1826; --accent-hover: #a3c6ff; --accent-bg: #22314a; --accent-ink: #b1cfff;
   --good: #92d8af; --good-bg: #1d3529; --warn: #f0c870; --warn-bg: #3a2f17; --bad: #ffa29a; --bad-bg: #452220;
   --focus: #82b1ff;
-  --part-morning: #c98f60; --part-midday: #c2a544; --part-late: #bd7557; --part-evening: #8b7cc0; --part-night: #6676ab;
+  --part-morning: #c98f60; --part-midday: #c2a544; --part-late: #bd7557; --part-evening: #8b7cc0; --part-night: #6676ab; --moss: #5f9a70;
+  --card: 0 1px 0 rgb(0 0 0 / 0.3), 0 2px 6px -1px rgb(0 0 0 / 0.3); --press: inset 0 -2px 0 rgb(0 0 0 / 0.28);
   --lift: 0 12px 32px -8px rgb(0 0 0 / 0.7);
 }
+@media (hover: hover) and (pointer: fine) { :root { --ctl: 36px; } }
 @media (min-width: 700px) { :root { --pad: 24px; } }
 @media (min-width: 1280px) { :root { --pad: 40px; } }

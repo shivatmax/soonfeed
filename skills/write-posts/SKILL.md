@@ -16,7 +16,9 @@ you can't tell). That runs inside the clone, so give every file its full path.
 
 1. In the project folder (`soonfeed projects`) read `memory/facts.md`, `memory/voice.md`, `memory/playbook.md`, `memory/platforms/` and one or two
    files in `memory/gold/`. If facts.md still has gaps, ask the person first.
-2. Write the post yourself. Anything not in facts.md becomes `[NEED: what]`.
+2. Ask the person the questions from `soonfeed questions PROJECT --brief "Offline search"` (they may skip any). Keep their answers, in their words
+   only, with `soonfeed story PROJECT --brief "Offline search" --answer "What happened?=Search now works on a train"`. `memory/stories.md` counts as fact.
+   Then write the post yourself. Anything not in facts.md or stories.md becomes `[NEED: what]`.
 3. Save it. A short one: `soonfeed post draft PROJECT --platform x --text "The words" --title "Offline search"`. A thread, a first comment or
    pictures: one JSON object on stdin, or in a file with `--json FILE`.
 
@@ -36,14 +38,15 @@ POST
 5. Change it with the version you last read: `soonfeed post edit PROJECT 12 --version 1 --text "Better words"` changes the post itself, `--json`
    with `parts` replaces every part, `--date YYYY-MM-DD --time HH:MM` plans it, `--no-time` takes the day away. A new date or time is in
    the project's time zone, and moves the post to it. If it says the post changed somewhere else, read it again with `soonfeed post show PROJECT 12`.
-6. Stop. Tell the person which drafts are ready and ask them to look and approve in the app (`soonfeed serve`).
+6. If an engine is chosen, `soonfeed post judge PROJECT 12` gives your draft a fresh reader.
+7. Stop. Tell the person which drafts are ready and ask them to look and approve in the app (`soonfeed serve`).
 
 If the person wants the engine chosen in Settings to write instead: `soonfeed write PROJECT --brief "Offline search is now instant"`.
 
 ## Good
 
-The first line says what it is and why it matters. One idea per post. Plain words, the person's own way of talking. The link on
-LinkedIn goes in the first comment, on X in a reply. Lengths fit the platform.
+The first line says what it is and why it matters. One idea per post. Plain words, the person's own way of talking. A link can go
+in the post or in the first comment or reply: the evidence on reach is mixed. Lengths fit the platform.
 
 ## Never
 

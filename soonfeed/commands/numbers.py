@@ -1,11 +1,13 @@
-"""`soonfeed numbers due|add|import`: how published posts did, typed or from a file you exported yourself."""
+"""`soonfeed numbers due|add|import|range|reply`: how published posts did, what to expect, and help answering comments."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from .. import db, numbers, workspace
+from .. import db, numbers, posts, workspace
+from ..pipeline import learn
 from ..posts import Invalid
+from .research import run_job
 
 
 def _con(slug: str):
@@ -34,6 +36,18 @@ def run_import(a) -> None:
     out(fn(_con(a.project), data, path.name, numbers.parse_mapping(a.mapping), a.sheet))
 
 
+def run_range(a) -> None:
+    from ..cli import out
+    con = _con(a.project)
+    post = posts.load(con, a.post)
+    out({"result": learn.result(con, post)} if post["status"] == "published" else {"range": learn.range_for(con, post)})
+
+
+def run_reply(a) -> None:
+    from ..cli import out
+    out(run_job(_con(a.project), "reply", {"post_id": a.post, "comment": a.comment}))
+
+
 def add(sub) -> None:
     s = sub.add_parser("numbers", help="how published posts did")
     inner = s.add_subparsers(dest="what", required=True)
@@ -53,3 +67,12 @@ def add(sub) -> None:
     i.add_argument("--sheet")
     i.add_argument("--mapping", default="", help='JSON, e.g. {"link":[0],"impressions":2}')
     i.set_defaults(fn=run_import)
+    r = inner.add_parser("range", help="what posts like this one got before, or what this one did")
+    r.add_argument("project")
+    r.add_argument("post", type=int)
+    r.set_defaults(fn=run_range)
+    c = inner.add_parser("reply", help="draft an answer to a comment, with the engine from Settings; you post it yourself")
+    c.add_argument("project")
+    c.add_argument("post", type=int)
+    c.add_argument("--comment", required=True)
+    c.set_defaults(fn=run_reply)

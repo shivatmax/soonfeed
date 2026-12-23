@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import uuid
+from functools import lru_cache
 from pathlib import Path
 
 from . import db
@@ -21,8 +22,10 @@ def kind_of(path: Path) -> str:
 
 
 def probe(path: Path) -> dict:
-    """Size, and length for a video. Raises Invalid when the file isn't what its name says."""
+    """Size in pixels and bytes; length, codec and frame rate of a video; frames of a GIF; pages of a PDF.
+    Raises Invalid when the file isn't what its name says."""
     kind = kind_of(path)
+    meta = {"bytes": path.stat().st_size}
     if kind == "image":
         from PIL import Image, UnidentifiedImageError
         try:
@@ -32,13 +35,13 @@ def probe(path: Path) -> dict:
                 w, h = im.size
                 if im.getexif().get(274) in (5, 6, 7, 8):  # turned sideways by the camera
                     w, h = h, w
-                return {"width": w, "height": h}
+                return meta | {"width": w, "height": h, "frames": getattr(im, "n_frames", 1)}
         except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as e:
             raise Invalid("that picture can't be opened") from e
     if kind == "video":
         if not shutil.which("ffprobe"):
-            return {}
-        p = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+            return meta
+        p = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,codec_name,avg_frame_rate:format=duration",
                             "-of", "json", str(path)], capture_output=True, text=True, timeout=30, check=False)
         try:
             d = json.loads(p.stdout or "{}")
@@ -46,13 +49,36 @@ def probe(path: Path) -> dict:
             d = {}
         if p.returncode or not d.get("streams"):
             raise Invalid("that video can't be opened")
-        return {"width": d["streams"][0].get("width"), "height": d["streams"][0].get("height"),
-                "duration_s": float(d.get("format", {}).get("duration") or 0) or None}
+        v = d["streams"][0]
+        top, _, under = str(v.get("avg_frame_rate") or "").partition("/")
+        fps = int(top) / int(under) if top.isdigit() and under.isdigit() and int(under) else 0
+        return meta | {"width": v.get("width"), "height": v.get("height"), "codec": v.get("codec_name"), "fps": fps or None,
+                       "duration_s": float(d.get("format", {}).get("duration") or 0) or None}
     if kind == "pdf":
-        with path.open("rb") as f:
-            if not f.read(1024).lstrip().startswith(b"%PDF"):
-                raise Invalid("that PDF can't be opened")
-    return {}
+        data = path.read_bytes()
+        if not data[:1024].lstrip().startswith(b"%PDF"):
+            raise Invalid("that PDF can't be opened")
+        # pages packed out of sight are not counted: too few never blocks anyone
+        return meta | {"pages": len(re.findall(rb"/Type\s*/Page(?![A-Za-z])", data)) or None}
+    return meta
+
+
+@lru_cache(maxsize=2000)
+def _facts(path: Path, _changed: int, size: int) -> dict:
+    try:
+        meta = probe(path)
+    except (Invalid, OSError, subprocess.TimeoutExpired):
+        meta = {}
+    return {"ext": path.suffix[1:].lower(), "bytes": size} | {k: meta[k] for k in ("codec", "fps", "frames", "pages") if meta.get(k)}
+
+
+def facts(path: Path) -> dict:
+    """What the media checks need and the database does not keep. Read once for each version of a file."""
+    try:
+        st = path.stat()
+    except OSError:
+        return {}
+    return dict(_facts(path, st.st_mtime_ns, st.st_size))
 
 
 def free_name(con, filename: str) -> Path:

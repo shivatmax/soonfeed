@@ -1,9 +1,10 @@
-"""Readings per post, what is due, and importing a CSV or XLSX (preview first)."""
+"""Readings per post, what is due, importing a CSV or XLSX (preview first), and what follows a post: comments, a range, the next time."""
 
 from fastapi import APIRouter, Form, UploadFile
 
-from .. import numbers, posts
+from .. import golive, numbers, posts, slots
 from ..api import Body, guard, open_project
+from ..pipeline import learn
 
 router = APIRouter(prefix="/api/p/{slug}")
 
@@ -26,6 +27,35 @@ def post_numbers(slug: str, pid: int):
 @guard
 def post_numbers_add(slug: str, pid: int, b: Reading):
     return numbers.add(open_project(slug), pid, b.values, b.captured_at, "typed")
+
+
+class Answered(Body):
+    done: bool
+
+
+@router.post("/posts/{pid}/comments")
+@guard
+def comments_answered(slug: str, pid: int, b: Answered):
+    golive.answered(open_project(slug), pid, b.done)
+    return {"done": b.done}
+
+
+@router.get("/posts/{pid}/range")
+@guard
+def post_range(slug: str, pid: int):
+    """For a planned post the views of posts like it; for one that is out, what it did."""
+    con = open_project(slug)
+    post = posts.load(con, pid)
+    if post["status"] == "published":
+        return {"range": None, "result": learn.result(con, post)}
+    planned = post["scheduled_at"] and post["status"] not in ("idea", "skipped")
+    return {"range": learn.range_for(con, post) if planned else None, "result": None}
+
+
+@router.get("/posts/{pid}/next-slot")
+@guard
+def next_slot(slug: str, pid: int):
+    return slots.next_free(open_project(slug), pid)
 
 
 @router.get("/numbers/due")

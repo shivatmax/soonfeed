@@ -34,22 +34,24 @@ drifts from morning to night as you slide through your feed.
 
 | | |
 |---|---|
-| **Your future feed** | Slide to any day and hour and see LinkedIn and X as they will be then, with previews that follow each site's look, cut-offs and character counts. |
-| **Today** | What needs you, the most urgent first, and what goes out in the next two days. |
+| **Your future feed** | Slide to any day and hour and see LinkedIn and X as they will be then, on a phone or in a computer's browser, with each site's look, cut-offs and character counts. |
+| **Today** | What needs you, the most urgent first, what goes out in the next two days, and whose comments to answer. For a missed post it offers the next free time. |
+| **Share** | Save the coming days of both feeds as one page and send it to someone, without your notes or unapproved drafts. |
 | **Calendar** | Drag posts across the hours of the week. Month and list views too, and an alarm file for your own calendar. |
 | **Campaigns** | A launch as one line of posts. Shift them all, swap two, or start from a template such as a two-week launch. |
 | **AI writing, on your terms** | Three options per idea, each with its reason. Uses your Claude Code or Codex plan, Ollama, LM Studio or any OpenAI-compatible service. Or write everything yourself. |
-| **Only true claims** | Drafts may use only what is in your `facts.md`. A missing fact becomes `[NEED: ...]`, and a post with a gap can't be approved. |
-| **Checks** | Flags AI-sounding phrases, wrong lengths, missing alt text and words you never use. |
+| **Sounds like you** | It asks a few short questions first, so a post starts from what really happened. Paste past posts to teach it your voice, and it offers a rule when you keep making the same edit. |
+| **Only true claims** | Drafts may use only your `facts.md` and your own answers. A missing fact becomes `[NEED: ...]`, and a post with a gap can't be approved. |
+| **Checks** | Flags AI-sounding phrases, wrong lengths, missing alt text, words you never use, what you already said, and videos a site may refuse. |
 | **Research** | What's new on your topics from Hacker News, GitHub, Reddit and RSS feeds, each with its source. |
-| **Pictures and video** | Quote, number, checklist and before-and-after cards, carousels as PDF, and short videos, all drawn on your computer. |
-| **Learns from results** | Type or import your numbers. It rewrites your playbook, and says how sure it is. |
+| **Pictures and video** | Quote, number, checklist and before-and-after cards, carousels as PDF, and short videos that zoom to the action with captions that follow the voice. It can record a web app running on your computer. All of it is made there. |
+| **Learns from results** | Type or import your numbers. It compares posts at the same age, says when it can't tell yet, rewrites your playbook, and shows what posts like the planned one got before. |
 
 <div align="center">
 
 <img src="docs/media/today.png" width="49%" alt="Today: the posts that need you, then what goes out in the next two days">
 <img src="docs/media/calendar.png" width="49%" alt="Calendar: a week of posts by day and part of the day">
-<img src="docs/media/write.png" width="49%" alt="Write: the words, a LinkedIn preview and the time it goes out, side by side">
+<img src="docs/media/write.png" width="49%" alt="Write: the words on the left, the post on a LinkedIn phone screen on the right">
 <img src="docs/media/campaign.png" width="49%" alt="Campaign: a launch as a list of posts in order, with a preview of the chosen one">
 
 **On your phone's screen size, your tablet's and your laptop's, light or dark**
@@ -93,8 +95,8 @@ Cards and videos need Chrome, Chromium or Edge on your computer, and videos also
 1. **Idea.** Note a moment, or ask for ideas from your facts and research.
 2. **Draft.** Write it, or pick one of the options.
 3. **Approve.** Only a person can. Any later edit takes the approval back.
-4. **Hand over.** The post kit gives you copy buttons, your pictures, and LinkedIn's or X's own composer, filled in. You press post, or
-   use their free scheduler.
+4. **Hand over.** One button copies your words and opens LinkedIn's or X's own composer. On a Mac, a second copies the pictures or video,
+   ready to paste. You press post, or use their free scheduler.
 5. **Learn.** Paste the link, add the numbers later, and the next drafts get better.
 
 **Soonfeed never posts, likes, follows or comments, and never reads LinkedIn or X pages.** That keeps your account safe and the last word yours.

@@ -1,5 +1,5 @@
 import "@fontsource-variable/atkinson-hyperlegible-next";
-import "@fontsource-variable/bricolage-grotesque"; // not used on screen: cards and videos take it from the built files
+import "@fontsource-variable/bricolage-grotesque"; // titles, dates and big numbers; cards and videos take it from the built files
 import "@fontsource/atkinson-hyperlegible-mono/500.css";
 import "./styles/tokens.css";
 import "./styles/base.css";

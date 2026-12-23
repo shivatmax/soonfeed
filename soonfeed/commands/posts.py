@@ -13,8 +13,8 @@ from functools import wraps
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .. import db, golive, posts, workspace
-from ..pipeline import ideas
+from .. import db, golive, posts, repeats, slots, workspace
+from ..pipeline import ideas, write
 from ..posts import Invalid
 
 ONLY_A_PERSON = "Only a person approves a post, hands it over or marks it as published, in the app: run `soonfeed serve` and ask them to look."
@@ -54,12 +54,16 @@ def row(con, p: dict) -> dict:
             "time": p["local_time"], "tz": p["tz"], "campaign": p["sequence_id"], "version": p["version"], "ready": checks(con, p)["ok"], "needs": p["needs"]}
 
 
+def noted(con, p: dict) -> list[dict]:
+    return checks(con, p)["findings"] + repeats.hints(p, posts.load_many(con))
+
+
 def view(con, p: dict) -> dict:
     """The whole post in the same words a file uses, so `parts` can be changed and sent back."""
     parts = [{"role": x["role"], "text": x["text"], "delay_min": x["delay_min"],
               "media": [{k: m[k] for k in ("asset_id", "alt_text", "poster_asset_id")} for m in x["media"]]} for x in p["parts"]]
     return row(con, p) | {"note": p["note"], "label": p["label"], "url": p["url"], "published_at": p["published_at"], "parts": parts,
-                          "findings": checks(con, p)["findings"]}
+                          "findings": noted(con, p)}
 
 
 def checks(con, p: dict) -> dict:
@@ -206,12 +210,25 @@ def run_edit(con, a):
 def run_check(con, a):
     p = posts.load(con, a.post)
     got = checks(con, p)
-    return {"id": p["id"], "version": p["version"], "ready": got["ok"], "findings": got["findings"], "needs": p["needs"]}
+    return {"id": p["id"], "version": p["version"], "ready": got["ok"], "findings": noted(con, p), "needs": p["needs"]}
+
+
+@command
+def run_judge(con, a):
+    return write.judge_post(con, a.post)
 
 
 @command
 def run_kit(con, a):
     return golive.kit(posts.load(con, a.post))
+
+
+@command
+def run_next_slot(con, a):
+    slot = slots.next_free(con, a.post)
+    if a.version is None:
+        return slot | {"moved": False}
+    return view(con, posts.update(con, a.post, a.version, slot)) | {"moved": True}
 
 
 def refuse(a) -> None:
@@ -231,7 +248,7 @@ def _fields(s: argparse.ArgumentParser) -> None:
 
 def add(sub) -> None:
     top = sub.add_parser("post", help="list, read, draft, change and check posts in your own words", description=ONLY_A_PERSON)
-    inner = top.add_subparsers(dest="what", required=True, parser_class=Parser, metavar="{list,show,draft,edit,check,kit}")
+    inner = top.add_subparsers(dest="what", required=True, parser_class=Parser, metavar="{list,show,draft,edit,check,judge,kit,next-slot}")
 
     def one(name: str, text: str, fn, **more) -> argparse.ArgumentParser:
         s = inner.add_parser(name, help=text, description=f"{text[0].upper()}{text[1:]}.", **more)
@@ -256,7 +273,11 @@ def add(sub) -> None:
     s.add_argument("--no-time", action="store_true", help="take its day and time away")
     s.add_argument("--no-campaign", action="store_true", help="take it out of its campaign")
     one("check", "what stops a post from being approved, and what is worth a look", run_check).add_argument("post", type=int)
+    one("judge", "a fresh reader from the writing engine scores one post; changes nothing", run_judge).add_argument("post", type=int)
     one("kit", "the steps the person follows to put it out, for reading only", run_kit).add_argument("post", type=int)
+    s = one("next-slot", "the next free day and usual time for a post; with --version it moves there, which never approves it", run_next_slot)
+    s.add_argument("post", type=int)
+    s.add_argument("--version", type=int, help="move it, giving the version you read")
     for name in ("approve", "unapprove", "hand-over", "publish", "published"):
         s = inner.add_parser(name, add_help=False, prefix_chars="\0")  # whatever follows, the answer is the same
         s.add_argument("rest", nargs="*")

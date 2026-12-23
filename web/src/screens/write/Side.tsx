@@ -1,9 +1,10 @@
 /** The narrow side of Write: when the post goes out, and what to look at before approving it. */
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import type { PostActions } from "@/lib/data";
+import { Link } from "react-router";
+import { type PostActions, useSlug } from "@/lib/data";
 import { fmtDay, localDate, localTime, zoneCity } from "@/lib/time";
 import type { Finding, Post } from "@/lib/types";
-import { Button, Icon, Sheet } from "@/ui";
+import { Button, Icon, Leaf, Sheet } from "@/ui";
 import { PasteLink } from "../today/PasteLink";
 import type { Tick } from "./checks";
 import { Findings } from "./PartCard";
@@ -28,8 +29,8 @@ export function GoesOut({ post, ms, readOnly, actions, dayInput, children }: { p
   return (
     <section className="write-card write-when" aria-label={readOnly ? "Went out" : "Goes out"}>
       <div className="write-card-in">
-        <h2>{readOnly ? "Went out" : "Goes out"}</h2>
-        <p className="write-moment">{clock ? <><time>{clock}</time><span>{day}, {zoneCity(post.tz)} time</span></> : <span>{readOnly ? day || "Date unknown" : "No time yet"}</span>}</p>
+        <Leaf date={ms === null ? post.local_date : localDate(ms, post.tz)} time={clock} />
+        <div className="write-moment"><h2>{readOnly ? "Went out" : "Goes out"}</h2><p>{clock ? <><time>{clock}</time><span>{day}, {zoneCity(post.tz)} time</span></> : <span>{readOnly ? day || "Date unknown" : "No time yet"}</span>}</p></div>
         {readOnly && <Button look="quiet" onClick={() => setFixing(true)}>Correct the time or link</Button>}
         {fixing && <Sheet title="Correct the time or link" onClose={() => setFixing(false)}><PasteLink post={post} done={() => setFixing(false)} /></Sheet>}
         {!readOnly && (
@@ -40,18 +41,22 @@ export function GoesOut({ post, ms, readOnly, actions, dayInput, children }: { p
             </div>
             {!!date !== !!time && <p className="small write-warn">Give both a day and a time.</p>}
             {error && <p className="small write-warn" role="alert">{error}</p>}
-            {(date || time) && <Button look="plain" onClick={() => later("", "")}>Clear time</Button>}
-            <p className="small muted">Planned only: nothing posts by itself.</p>
           </>
         )}
-        {children}
+        <div className="write-row">{children}{!readOnly && (date || time) && <Button look="plain" onClick={() => later("", "")}>Clear time</Button>}</div>
+        {!readOnly && <p className="small muted">Planned only: nothing posts by itself.</p>}
       </div>
     </section>
   );
 }
 
+/** Notes that lead somewhere else: the post that already said it, or the Make screen. */
+const leads = (f: Finding, slug: string) => (f.rule === "said-before" && f.post ? { to: `/${slug}/write/${f.post}`, label: "Open that post" }
+  : f.rule === "nothing-to-show" ? { to: `/${slug}/library/make`, label: "Make something" } : null);
+
 const MARK = { yes: "check", no: "bang", warn: "bang" } as const;
 export function Checklist({ title, list, whole, onFinding, marked, onMarked }: { title: string; list: Tick[]; whole: Finding[]; onFinding: (f: Finding) => void; marked: number; onMarked: () => void }) {
+  const slug = useSlug(), linked = whole.flatMap((f) => { const go = leads(f, slug); return go ? [{ f, ...go }] : []; });
   return (
     <section className="write-card write-card-in" aria-label={title}>
       <h2>{title}</h2>
@@ -60,7 +65,12 @@ export function Checklist({ title, list, whole, onFinding, marked, onMarked }: {
         {!whole.length && !marked && !list.some((t) => t.mark === "no") && <li className="yes"><i><Icon name="check" size={16} /></i><span>Nothing flagged by the checks</span></li>}
       </ul>
       {marked > 0 && <Button look="quiet" onClick={onMarked}>{marked === 1 ? "Show 1 note in your words" : `Show ${marked} notes in your words`}</Button>}
-      <Findings label="Checks for the whole post" list={whole} onPick={onFinding} />
+      {linked.length > 0 && (
+        <ul className="write-checks" aria-label="Worth a look">
+          {linked.map(({ f, to, label }) => <li key={f.rule} className="soft"><Link to={to}><b>Check</b> <span>{f.message}. <u>{label}</u></span></Link></li>)}
+        </ul>
+      )}
+      <Findings label="Checks for the whole post" list={whole.filter((f) => !leads(f, slug))} onPick={onFinding} />
     </section>
   );
 }

@@ -67,10 +67,24 @@ export const firstLine = (text: string) => text.split("\n").map((l) => l.trim())
 /* ---- long text into a thread */
 export interface Chunk { text: string; joint: string }
 
-/** Cut long text at paragraph, sentence, line or word ends. Never inside a link or an emoji. */
+/** A line with only --- is always a cut. Long pieces are then cut at paragraph, sentence, line or word ends, never inside a link or an emoji. */
 export function smartSplit(input: string, limit = X_LIMIT): Chunk[] {
   const out: Chunk[] = [];
-  let rest = input.trim(), joint = "";
+  let joint = "";
+  input.trim().split(/^([ \t]*---[ \t]*)$/m).forEach((block, i) => {
+    const core = i % 2 ? "" : block.trim();
+    if (!core) { joint += block; return; }
+    const lead = block.indexOf(core);
+    const [first, ...rest] = bySize(core, limit);
+    out.push({ text: first!.text, joint: out.length ? joint + block.slice(0, lead) : "" }, ...rest);
+    joint = block.slice(lead + core.length);
+  });
+  return out.length ? out : [{ text: "", joint: "" }];
+}
+
+function bySize(input: string, limit: number): Chunk[] {
+  const out: Chunk[] = [];
+  let rest = input, joint = "";
   while (xCount(rest) > limit) {
     const cut = cutPoint(rest, limit);
     if (cut <= 0 || cut >= rest.length) break;
@@ -104,4 +118,28 @@ function cutPoint(text: string, limit: number): number {
     if (fits(index)) hard = index;
   }
   return hard;
+}
+
+/* ---- bold: Unicode's mathematical sans-serif bold letters and digits, which every composer takes */
+const RANGES = [["A", "Z", 0x1d5d4], ["a", "z", 0x1d5ee], ["0", "9", 0x1d7ec]] as const;
+const PLAIN = /[A-Za-z0-9]/g, BOLD = /[\u{1D5D4}-\u{1D607}\u{1D7EC}-\u{1D7F5}]/gu;
+export const hasBold = (text: string) => text.search(BOLD) >= 0;
+
+function boldOf(c: string): string {
+  const [from, , to] = RANGES.find(([a, b]) => c >= a && c <= b)!;
+  return String.fromCodePoint(to + c.charCodeAt(0) - from.charCodeAt(0));
+}
+
+/** What must stay as typed to keep working: links, addresses, tags, mentions and [NEED] gaps. */
+function kept(text: string): (readonly [number, number])[] {
+  const found = [...text.matchAll(/\S+@\S+\.\S+|(?<![\p{L}\p{N}_&])[#@＃＠][\p{L}\p{M}\p{N}_]+(?:[.-][\p{L}\p{N}_]+)*|\[(?:NEED|TODO|TBD|INSERT)[^\]]*\]/gu)];
+  return [...found.map((m) => [m.index, m.index + m[0].length] as const), ...twitter.extractUrlsWithIndices(text, { extractUrlsWithoutProtocol: true }).map((u) => u.indices)];
+}
+
+/** Bolds what can be bolded in the selection; when nothing can, the selection goes back to plain. */
+export function toggleBold(text: string, start: number, end: number): { text: string; start: number; end: number } {
+  const skip = kept(text), picked = text.slice(start, end);
+  const bolder = picked.replace(PLAIN, (c, i: number) => (skip.some(([a, b]) => start + i >= a && start + i < b) ? c : boldOf(c)));
+  const out = bolder !== picked ? bolder : picked.replace(BOLD, (c) => c.normalize("NFKC"));
+  return { text: text.slice(0, start) + out + text.slice(end), start, end: start + out.length };
 }

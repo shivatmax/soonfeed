@@ -2,10 +2,19 @@ Soonfeed includes or builds on work by others:
 
 - soonfeed/tlds.json: lists of top-level domains from twitter-text, Copyright Twitter, Inc. and other contributors,
   Apache License 2.0, in LICENSES/Apache-2.0.txt (https://github.com/twitter/twitter-text). Changed: only the lists were taken, saved as JSON.
+- soonfeed/video/record.py: the drawn cursor and click ripple are adapted from tabretake, MIT, Copyright (c) 2026 gnawbit
+  (https://github.com/gnawbit/tabretake); the step file and the blur of private parts follow explainroo, MIT,
+  Copyright (c) 2026 Vincent Schmalbach (https://github.com/vincentsch/explainroo).
 - The web app is built with packages under the MIT, Apache-2.0, 0BSD and OFL-1.1 licences. Each one is named with its licence text in
   licenses.txt, which the build writes beside the built web app (/licenses.txt in the running app).
 - Typefaces in the built web app: Bricolage Grotesque, Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono, SIL Open Font License 1.1,
   with each one's copyright in LICENSES/OFL-1.1.txt.
+- soonfeed/voice.py and soonfeed/repeats.py: the ideas of learning rules from edits and of noting overlap with earlier posts, from
+  open-stanley, MIT, Copyright (c) 2026 Nazar Ponochevnyi (https://github.com/Harmix/open-stanley).
+- soonfeed/video (camera, captions, check, sounds, the poster frame): ideas and numbers adapted from, all under the MIT License:
+  explainroo, Copyright (c) 2026 Vincent Schmalbach (zoom range and pace, caption grouping, finished-video checks, sounds made in code);
+  tabretake, Copyright (c) 2026 gnawbit (zoom that stays still for near and rapid steps); brag, Copyright (c) 2026 Shunit Haviv Hakimi
+  (the poster as the first frame); cinetic, Copyright (c) 2026 Leonxlnx (finished-video review).
 
 LinkedIn and X are trademarks of their owners. Soonfeed is not made, checked or endorsed by them. Its previews are drawings of how a
 post usually looks, not the platforms' own code.

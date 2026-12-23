@@ -9,13 +9,17 @@ import { useNow } from "@/lib/now";
 import { isField } from "@/lib/shortcuts";
 import { SITE } from "@/lib/states";
 import { useTheme } from "@/lib/theme";
-import { zoneCity } from "@/lib/time";
+import { localTime, zoneCity } from "@/lib/time";
 import type { Asset, Finding, Post, Project } from "@/lib/types";
-import { FeedPost } from "@/previews";
+import { DeviceFrame, FeedPost } from "@/previews";
+import { setView } from "../then/live";
+import { SIZES, useDevice } from "../then/size";
 import { PageHead } from "@/shell/PageHead";
 import { Button, copyText, Empty, Failed, Icon, Loading, Menu, PlatformMark, Segmented, Sheet, StateBadge, useToast } from "@/ui";
+import { NextSlot } from "../today/After";
+import { Range } from "./Range";
 import { fitMedia, MEDIA_MAX, Picker, ref, toMedia } from "./Media";
-import { blank, type DPart, insertAt, mergeUp, move, removeAt, replaceFirstLine, smartSplit, splitAt } from "./ops";
+import { blank, type DPart, insertAt, mergeUp, move, removeAt, replaceFirstLine, smartSplit, splitAt, toggleBold } from "./ops";
 import { ticks } from "./checks";
 import { countFor, limitFor, PartCard, type PartHandlers, partName } from "./PartCard";
 import { Compare, Improve, LETTERS, type Look, Openings, OtherDetails, Versions, WhySheet } from "./Panels";
@@ -98,7 +102,7 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
   const wordsOff = readOnly && store.wrote(post); // it went out while someone was writing
   const phone = useMedia("(max-width: 699px)"), keyboard = useKeyboard(), appTheme = useTheme();
   const [pane, setPane] = useState<"write" | "preview">("write");
-  const [device, setDevice] = useState<"desktop" | "phone">(() => (window.matchMedia?.("(max-width: 1279px)").matches ? "phone" : "desktop"));
+  const device = useDevice(); // the same choice as in Feed
   const [theme, setTheme] = useState<"light" | "dark">(appTheme);
   const [picker, setPicker] = useState<{ k: string; cover?: number } | null>(null);
   const [sheet, setSheet] = useState<"why" | "compare" | "other" | null>(null);
@@ -165,6 +169,10 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
       const p = store.get().draft.parts[i]!, chunks = smartSplit(p.text);
       const next = chunks.map((c, j): DPart => (j === 0 ? { ...p, text: c.text } : { ...blank(), text: c.text, joint: c.joint }));
       setParts((ps) => [...ps.slice(0, i), ...next, ...ps.slice(i + 1)], { before: caretIn(p.k), after: at(next[next.length - 1]!.k, next[next.length - 1]!.text.length) });
+    },
+    bold: (k, start, end) => {
+      const b = toggleBold(store.get().draft.parts.find((p) => p.k === k)!.text, start, end);
+      setParts((ps) => ps.map((p) => (p.k === k ? { ...p, text: b.text } : p)), { before: { k, start, end }, after: { k, start: b.start, end: b.end } });
     },
     delay: (k, min) => patch(k, (p) => ({ ...p, delay_min: min }), `delay:${k}`),
     media: (k, media, key) => patch(k, (p) => ({ ...p, media }), key),
@@ -246,17 +254,36 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
     : post.status === "skipped" ? <Button disabled={busy} onClick={() => void run(() => actions.update(post.id, { status: "draft" }), "Back in drafts")}>Bring back</Button>
     : ms !== null && <Button onClick={() => feedAt(ms + 60_000)}>See it in the feed</Button>;
 
+  const tools = (
+    <div className="write-tools-end">
+      <span className={`write-saved small ${s.status}`} role="status">{savedWord}</span>
+      {!readOnly && (
+        <>
+          <Button look="plain" className="icon" aria-label="Undo" title="Undo" disabled={!s.canUndo} onClick={store.undo}><Icon name="undo" size={20} /></Button>
+          <Button look="plain" className="icon write-redo" aria-label="Redo" title="Redo" disabled={!s.canRedo} onClick={store.redo}><Icon name="undo" size={20} /></Button>
+        </>
+      )}
+      <Button look="quiet" onClick={() => setSheet("why")}>Why</Button>
+      <Menu label="More for this post" trigger={<Icon name="more" />}>
+        <button type="button" role="menuitem" onClick={() => void run(async () => { const p = await actions.duplicate(post.id); go(`/${slug}/write/${p.id}`); }, "Duplicated")}>Duplicate</button>
+        {!readOnly && post.status !== "skipped" && <button type="button" role="menuitem" onClick={() => void run(() => actions.update(post.id, { status: "skipped" }), "Set aside")}>Set aside</button>}
+        {readOnly && <button type="button" role="menuitem" onClick={() => void run(() => api(projectPath(slug, `/posts/${post.id}/gold`), { method: "POST" }), "Kept as gold, for how you sound")}>Keep as gold</button>}
+        <button type="button" role="menuitem" className="danger" onClick={remove}>Delete</button>
+      </Menu>
+    </div>
+  );
+
   const list = ticks(post, draft.parts), whole = found.filter((x) => x.i < 0).map((x) => x.f), marked = found.filter((x) => x.i >= 0);
 
   return (
     <div className="write" data-pane={pane} onKeyDown={keydown}>
       <PageHead className="write-head" title={<span title={title}>{title}</span>}
         back={{ to: `/${slug}/calendar`, label: "Calendar" }}
-        lead={<span className="write-lead"><PlatformMark platform={platform} size={22} /><span>{SITE[platform]}, {when}</span><StateBadge state={post.state} /></span>}>
-        {!phone && act}
+        lead={<span className="write-lead"><PlatformMark platform={platform} size={22} /><span>{SITE[platform]}, {when}</span>{(post.state !== "needs" || !post.needs.length) && <StateBadge state={post.state} />}{post.needs.length > 0 && <ul className="write-needs" aria-label="Needs you">{post.needs.map((n) => <li key={n} className="badge needs"><Icon name="you" size={15} />{n}</li>)}</ul>}</span>}>
+        {!phone && <>{tools}{act}</>}
       </PageHead>
 
-      <div className="write-tools">
+      {(phone || options.length > 1) && <div className="write-tools">
         {options.length > 1 && (
           <nav className="write-options" aria-label="Options">
             {options.map((o, i) => <Link key={o.id} to={`/${slug}/write/${o.id}`} aria-current={o.id === post.id ? "page" : undefined}>{LETTERS[i]}{o.why.recommended && <span className="small"> Recommended</span>}</Link>)}
@@ -264,22 +291,8 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
             {(post.status === "idea" || post.status === "skipped") && <Button look="soft" disabled={busy} onClick={() => use(post.id)}>Use this one</Button>}
           </nav>
         )}
-        <div className="write-tools-end">
-          <span className={`write-saved small ${s.status}`} role="status">{savedWord}</span>
-          {!readOnly && (
-            <>
-              <Button look="plain" className="icon" aria-label="Undo" title="Undo" disabled={!s.canUndo} onClick={store.undo}><Icon name="undo" size={20} /></Button>
-              <Button look="plain" className="icon write-redo" aria-label="Redo" title="Redo" disabled={!s.canRedo} onClick={store.redo}><Icon name="undo" size={20} /></Button>
-            </>
-          )}
-          <Button look="quiet" onClick={() => setSheet("why")}>Why</Button>
-          <Menu label="More for this post" trigger={<Icon name="more" />}>
-            <button type="button" role="menuitem" onClick={() => void run(async () => { const p = await actions.duplicate(post.id); go(`/${slug}/write/${p.id}`); }, "Duplicated")}>Duplicate</button>
-            {!readOnly && post.status !== "skipped" && <button type="button" role="menuitem" onClick={() => void run(() => actions.update(post.id, { status: "skipped" }), "Set aside")}>Set aside</button>}
-            <button type="button" role="menuitem" className="danger" onClick={remove}>Delete</button>
-          </Menu>
-        </div>
-      </div>
+        {phone && tools}
+      </div>}
 
       {s.status === "error" && (
         <div className="write-banner bad" role="alert"><span>{s.error} Your words are kept on this page.</span><Button look="quiet" onClick={() => void store.flush()}>Try again</Button></div>
@@ -296,7 +309,6 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
           </div>
         )
       )}
-      {post.needs.length > 0 && <div className="write-banner needs"><i aria-hidden="true"><Icon name="you" size={20} /></i><ul aria-label="Needs you">{post.needs.map((n) => <li key={n}>{n}</li>)}</ul></div>}
       {post.changed_since_approved && canApprove && <p className="write-banner">Changed since you approved it, so it needs a new yes.</p>}
       {readOnly && (
         <div className="write-banner"><span>Posted on {SITE[platform]}, so the words can't change.</span>
@@ -318,27 +330,8 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
             </div>
           )}
           {uploading > 0 && <p role="status">Uploading {uploading === 1 ? "a file" : `${uploading} files`}</p>}
-          {canApprove && <Improve postId={post.id} disabled={busy} run={run} />}
-          <Openings hooks={draft.hooks} parts={draft.parts} platform={platform} look={look} readOnly={readOnly}
-            onHooks={(hooks) => store.edit((d) => ({ ...d, hooks }), { key: "hooks" })}
-            onUse={(line, hooks) => store.edit((d) => ({ ...d, hooks, parts: d.parts.map((p, j) => (j === 0 ? { ...p, text: replaceFirstLine(p.text, line) } : p)) }))} />
-          <Versions post={post} parts={draft.parts} look={look} readOnly={readOnly} onRestore={(rid) => void run(() => actions.restoreRevision(post.id, rid), "Version restored. Undo brings back what you had.")} />
-          <Details post={post} title={draft.title} note={draft.note} readOnly={readOnly} store={store} actions={actions} />
-        </div>
-
-        <aside className="write-preview" aria-label="Preview">
-          <div className="write-row">
-            <Segmented label="Preview size" value={device} onChange={setDevice} options={[{ value: "phone", label: "Phone" }, { value: "desktop", label: "Desktop" }]} />
-            <Segmented label="Preview theme" value={theme} onChange={setTheme} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
-          </div>
-          <div className="write-stage">
-            <FeedPost platform={platform} parts={draft.parts} profiles={project.profiles} slug={slug} postedMs={postMs(post)} atMs={now} tz={project.tz} device={device} theme={theme} />
-          </div>
-          <p className="small muted">Where the text folds is approximate.</p>
-        </aside>
-
-        <div className="write-side">
           <GoesOut post={post} ms={ms} readOnly={readOnly} actions={actions} dayInput={dayInput}>
+            {post.state === "missed" && <NextSlot post={post} run={run} />}
             {ms !== null && !readOnly && <Button look="plain" onClick={() => feedAt(ms + 60_000)}><Icon name="then" size={20} />See it in your feed</Button>}
             {approved && (
               <>
@@ -348,7 +341,27 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
             )}
           </GoesOut>
           {!readOnly && <Checklist title={canApprove ? "Before you approve" : "Checks"} list={list} whole={whole} onFinding={(f) => showQuote(f, 0)} marked={marked.length} onMarked={() => showQuote(marked[0]!.f, marked[0]!.i)} />}
+          {canApprove && <Improve postId={post.id} disabled={busy} run={run} />}
+          <Openings hooks={draft.hooks} parts={draft.parts} platform={platform} look={look} readOnly={readOnly}
+            onHooks={(hooks) => store.edit((d) => ({ ...d, hooks }), { key: "hooks" })}
+            onUse={(line, hooks) => store.edit((d) => ({ ...d, hooks, parts: d.parts.map((p, j) => (j === 0 ? { ...p, text: replaceFirstLine(p.text, line) } : p)) }))} />
+          <Versions post={post} parts={draft.parts} look={look} readOnly={readOnly} onRestore={(rid) => void run(() => actions.restoreRevision(post.id, rid), "Version restored. Undo brings back what you had.")} />
+          <Range post={post} />
+          <Details post={post} title={draft.title} note={draft.note} readOnly={readOnly} store={store} actions={actions} />
         </div>
+
+        <aside className="write-preview" aria-label="Preview">
+          <div className="write-row">
+            <Segmented label="Preview size" value={device} onChange={(d) => setView({ device: d })} options={SIZES} />
+            <Segmented label="Preview theme" value={theme} onChange={setTheme} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
+          </div>
+          <div className="write-device">
+            <DeviceFrame platform={platform} device={device} theme={theme} profiles={project.profiles} slug={slug} clock={clock ?? localTime(now, post.tz)}>
+              <FeedPost platform={platform} parts={draft.parts} profiles={project.profiles} slug={slug} postedMs={postMs(post)} atMs={now} tz={project.tz} device={device} theme={theme} />
+            </DeviceFrame>
+          </div>
+          <p className="small muted">Where the text folds is approximate.</p>
+        </aside>
       </div>
 
       {phone && (

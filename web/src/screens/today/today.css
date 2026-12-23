@@ -3,23 +3,24 @@
 .today section, .today-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); align-content: start; min-width: 0; }
 .today-side { gap: var(--s5); }
 @media (min-width: 1000px) {
-  .today:not(.today-first) { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto auto 1fr; gap: var(--s6) var(--s5); }
+  .today:not(.today-first) { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: repeat(3, auto) 1fr; gap: var(--s6) var(--s5); }
   .today > .head { grid-column: 1 / -1; }
-  .today > section { grid-column: 1; } .today-side { grid-column: 2; grid-row: 2 / span 2; }
+  .today > section { grid-column: 1; } .today-side { grid-column: 2; grid-row: 2 / span 3; }
 }
 /* one card of rows, not a card for each post. No overflow: hidden, or the menu would be cut off */
-.today-list, .today-none { border: 1px solid var(--rule); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); }
+.today-list, .today-none { border: 1px solid var(--rule); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); }
 .today-none { padding: var(--s4); color: var(--ink-2); }
 .today-list > li { position: relative; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
 .today-list > li + li { border-top: 1px solid var(--rule); }
 .today-list .chip-card { position: static; flex: 1 1 260px; border: 0; background: none; }
 .today-list .chip-card.chip-roomy .chip-open { gap: 3px; padding-right: 8px; }
 .today-list .chip-head { padding-right: 40px; }
+.today-list li:has(> .today-acts) .chip-side { margin-right: 8px; }
 .today-list .chip-more { top: 4px; right: 4px; }
 .today-list .chip-needs .chip-state { display: none; } /* the heading says it, and the reason follows */
-.today-list > li > .today-acts { padding: 0 52px 0 0; margin-left: auto; }
+.today-list > li > .today-acts { padding: 8px 52px 8px 0; margin-left: auto; }
 .today-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-@media (max-width: 699px) { .today-list > li > .today-acts { width: 100%; padding: 0 16px 14px; } }
+@media (max-width: 699px) { .today-open { display: none; } /* the whole row opens it */ .today-list > li > .today-acts:not(:has(> :not(.today-open))) { display: none; } .today-list > li > .today-acts { width: 100%; padding: 0 16px 14px; } }
 .today-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
 .today-due[open] > summary { border-bottom: 1px solid var(--rule); }
 .today .today-due > summary { gap: 10px; min-height: 60px; padding: 8px var(--s4); font-weight: 400; list-style: none; }
@@ -30,23 +31,24 @@
 .today-due strong { font-weight: 600; }
 .today-numbers { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--s3); padding: var(--s4); }
 .today-numbers details, .today-numbers .today-num-grid { width: 100%; }
-.today-read { display: inline-flex; align-items: center; min-height: 44px; }
-.today summary, .today-import summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.today-read { display: inline-flex; align-items: center; min-height: var(--ctl); }
+.today summary, .today-import summary { min-height: var(--ctl); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .today-num-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--s2); }
 .today-num { display: grid; gap: 2px; min-width: 0; }
-.today-idea { display: grid; gap: var(--s3); padding: var(--s4); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); }
+.today-idea { display: grid; gap: var(--s3); padding: var(--s4); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); }
 .today-idea-row { display: flex; gap: var(--s2); }
 .today-idea-row .input { min-width: 0; }
+.today-new-time { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--s3); } .today-new-time > form { width: 100%; }
 .today-error { color: var(--bad); }
 .today-import { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 .today-rows { display: grid; gap: var(--s2); }
 .today-rows li { display: grid; overflow-wrap: anywhere; }
 .today-rows li.today-job { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2); }
 .today-steps { display: grid; gap: var(--s4); }
-.today-steps li { display: grid; grid-template-rows: auto 1fr auto; justify-items: start; align-content: start; gap: var(--s3); padding: var(--s5); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); }
+.today-steps li { display: grid; grid-template-rows: auto 1fr auto; justify-items: start; align-content: start; gap: var(--s3); padding: var(--s5); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); }
 .today-steps p { max-width: 52ch; }
 
-.today-forms { border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); }
+.today-forms { border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); }
 .today-forms > li + li { border-top: 1px solid var(--rule); }
 @media (min-width: 900px) { .today-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -63,6 +65,7 @@
 .live-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .live-when { display: grid; gap: 2px; }
 .live-when .live-clock { font-size: 28px; line-height: 34px; font-weight: 650; }
+.live-phone summary { min-height: var(--ctl); display: flex; align-items: center; cursor: pointer; }
 .live-manual { display: grid; gap: 4px; width: 100%; }
 .live-link { display: flex; flex-wrap: wrap; gap: var(--s2); width: 100%; }
 .live-link .input { flex: 1 1 200px; min-width: 0; }
@@ -70,3 +73,11 @@
 .live-out .field { min-width: 0; }
 .live-link > p { flex-basis: 100%; }
 .live-error { flex-basis: 100%; color: var(--bad); }
+
+.today-list > li.today-answer { justify-content: space-between; gap: var(--s2); padding: var(--s2) var(--s4); }
+.today-answer > p { display: flex; align-items: center; gap: var(--s2); flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.today-answer.done > p { color: var(--ink-2); text-decoration: line-through; }
+.today-check { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--ctl); min-width: 44px; cursor: pointer; }
+.today-check input { width: 24px; height: 24px; accent-color: var(--accent); }
+.today-tested li + li { border-top: 1px solid var(--rule); padding-top: var(--s2); }
+.today-tested a { display: inline-flex; align-items: center; min-height: var(--ctl); font-weight: 600; }

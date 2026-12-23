@@ -12,13 +12,14 @@ import { NewPost } from "@/shell/Shell";
 import { PageHead } from "@/shell/PageHead";
 import { Button, Failed, Field, Loading, Sheet, useToast } from "@/ui";
 import { PostChip } from "@/ui/PostChip";
+import { type CommentRow, Comments, NextSlot, Tested, type TestedRow } from "./After";
 import { GoLiveButton } from "./GoLive";
 import { headline, type Medians, mediansLine, type Need, needsYou, next48 } from "./logic";
 import { type Due, ImportButton, NumbersList, restartWords } from "./Numbers";
 import { PasteLink } from "./PasteLink";
 import "./today.css";
 
-interface Summary { numbers_due: Due[]; medians: Medians }
+interface Summary { numbers_due: Due[]; medians: Medians; comments?: CommentRow[]; tested?: TestedRow[] }
 
 export default function Today() {
   const slug = useSlug(), posts = usePosts(), project = useProject(), now = useNow();
@@ -33,6 +34,7 @@ export default function Today() {
 
   const top = headline(all, now, tz), needs = needsYou(all), coming = next48(all, now);
   const due = (summary.data?.numbers_due ?? []).flatMap((d) => { const post = all.find((p) => p.id === d.post_id); return post ? [{ post, due: d }] : []; });
+  const withPost = <T extends { post_id: number }>(rows: T[] = []) => rows.flatMap((row) => { const post = all.find((p) => p.id === row.post_id); return post ? [{ post, row }] : []; });
   return (
     <div className="today">
       <PageHead title="Today" lead={top.act === "kit" || top.act === "none" ? top.text : waiting(needs.length, coming.length)}>
@@ -44,6 +46,8 @@ export default function Today() {
         <h2 id="today-needs">Needs you{needs.length ? ` (${needs.length})` : ""}</h2>
         {needs.length ? <ul className="today-list">{needs.map((n) => <NeedRow key={n.post.id} need={n} first={n.post.id === top.post?.id} />)}</ul> : <p className="today-none">Nothing is waiting on you.</p>}
       </section>
+
+      <Comments rows={withPost(summary.data?.comments)} />
 
       <section className="today-next" aria-labelledby="today-next">
         <h2 id="today-next">Next two days</h2>
@@ -67,6 +71,7 @@ export default function Today() {
                 <p>{mediansLine(summary.data.medians)}</p>
               </>}
         </section>
+        <Tested rows={withPost(summary.data?.tested)} />
       </div>
     </div>
   );
@@ -82,12 +87,12 @@ function Direct({ post, act, main }: { post: Post; act: string; main?: boolean }
   const [sheet, setSheet] = useState<"" | "time" | "link">("");
   if (act === "none") return null;
   if (act === "kit") return <GoLiveButton post={post} look={look} />;
-  if (act === "open" || act === "pick") return <Button look={look} onClick={() => go(`/${slug}/write/${post.id}`)}>{act === "pick" ? "Pick an option" : "Open"}</Button>;
+  if (act === "open" || act === "pick") return <Button look={look} className={act === "open" && !main ? "today-open" : ""} onClick={() => go(`/${slug}/write/${post.id}`)}>{act === "pick" ? "Pick an option" : "Open"}</Button>;
   return (
     <span className="today-acts">
       {act === "time" && <Button look={look} onClick={() => setSheet("time")}>Pick a new time</Button>}
       <Button look={act === "link" ? look : "quiet"} onClick={() => setSheet("link")}>Paste the link</Button>
-      {sheet === "time" && <Sheet title="Pick a new time" onClose={() => setSheet("")}><NewTime post={post} done={() => setSheet("")} /></Sheet>}
+      {sheet === "time" && <Sheet title="Pick a new time" onClose={() => setSheet("")}><div className="today-new-time"><NextSlot post={post} /><p className="muted">or pick it yourself</p><NewTime post={post} done={() => setSheet("")} /></div></Sheet>}
       {sheet === "link" && <Sheet title="Paste the link" onClose={() => setSheet("")}><p>{post.title}</p><PasteLink post={post} done={() => setSheet("")} /></Sheet>}
     </span>
   );

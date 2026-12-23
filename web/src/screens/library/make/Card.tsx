@@ -1,9 +1,10 @@
 import { type CSSProperties, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { api, ApiError, projectPath } from "@/lib/api";
-import { useSlug } from "@/lib/data";
+import { api, ApiError, fileUrl, projectPath } from "@/lib/api";
+import { useAssets, useSlug } from "@/lib/data";
+import BoxPick from "./BoxPick";
 import { LibHead } from "../head";
 import { Button, Field, IconButton, Icon, Segmented } from "@/ui";
-import { type CardForm, cardRequest, FIELDS, PICTURES, type Preview, type Size, SIZES, TEMPLATES, type Template, type Theme } from "./api";
+import { type CardForm, cardRequest, FIELDS, FRAMES, PICTURES, type Preview, type Size, SIZES, TEMPLATES, type Template, type Theme } from "./api";
 import { AssetPick, JobState, LOOKS, Results, ShapeChecks, Tiles, useMade, useOptions, useWork } from "./shared";
 
 /** A tiny drawing of each kind of card. */
@@ -25,6 +26,7 @@ export default function Card({ form, setForm }: { form: CardForm; setForm: (f: C
       <div className="make-split">
       <div className="make-side">
         <JobState work={work} />
+        <Notes result={work.job?.status === "done" ? work.job.result : undefined} />
         <CardPreview card={cardRequest(form, theme, ["1x1"])} sizes={sizes} />
       </div>
       <form id={id} className="make-form make-panel" onSubmit={(e) => { e.preventDefault(); work.run(cardRequest(form, theme, sizes)); }}>
@@ -35,7 +37,8 @@ export default function Card({ form, setForm }: { form: CardForm; setForm: (f: C
               : <input className="input" maxLength={max} value={form.text[k] ?? ""} onChange={(e) => text(k, e.target.value)} />}
           </Field>
         ))}
-        {(PICTURES[form.template] ?? []).map(([k, label]) => <AssetPick key={k} label={label} kind="image" value={form.pics[k] ?? null} onChange={(id) => setForm({ ...form, pics: { ...form.pics, [k]: id } })} />)}
+        {(PICTURES[form.template] ?? []).map(([k, label]) => <AssetPick key={k} label={label} kind="image" value={form.pics[k] ?? null} onChange={(id) => setForm({ ...form, pics: { ...form.pics, [k]: id }, focus: null, detail: null })} />)}
+        {form.template === "screenshot" && <Shot form={form} setForm={setForm} />}
         {form.template === "checklist" && <Field label="Items" hint="One on each line, up to 8"><textarea className="input" rows={5} value={form.items} onChange={(e) => setForm({ ...form, items: e.target.value })} /></Field>}
         {form.template === "carousel" && (
           <fieldset className="make-list">
@@ -62,6 +65,30 @@ export default function Card({ form, setForm }: { form: CardForm; setForm: (f: C
       <Results ids={made} />
     </>
   );
+}
+
+/** How a screenshot sits on its card. Cropping and enlarging stay closed until wanted. */
+function Shot({ form, setForm }: { form: CardForm; setForm: (f: CardForm) => void }) {
+  const slug = useSlug(), assets = useAssets("", "image"), chosen = assets.data?.find((a) => a.id === form.pics.image_id);
+  return (
+    <>
+      <div className="make-group"><span>Frame</span><Segmented label="Frame" value={form.frame ?? "browser"} options={FRAMES} onChange={(frame) => setForm({ ...form, frame })} /></div>
+      {chosen && (
+        <details className="make-details">
+          <summary>Crop and enlarge</summary>
+          <BoxPick label="Crop to" src={fileUrl(slug, chosen)} value={form.focus ?? null} onChange={(focus) => setForm({ ...form, focus })} />
+          <BoxPick label="Enlarge beside it" src={fileUrl(slug, chosen)} value={form.detail ?? null} onChange={(detail) => setForm({ ...form, detail })} />
+        </details>
+      )}
+    </>
+  );
+}
+
+/** What the drawing found hard to read, each with what to do. */
+function Notes({ result }: { result: unknown }) {
+  const notes = (result as { notes?: string[] } | undefined)?.notes;
+  if (!notes?.length) return null;
+  return <ul className="make-notes small" aria-label="Worth a look">{notes.map((n) => <li key={n}>{n}</li>)}</ul>;
 }
 
 /** The same page the server draws, in a frame that can run its own fitting script and nothing else. */

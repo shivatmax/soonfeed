@@ -89,15 +89,25 @@ PHRASES: list[tuple[str, str, re.Pattern]] = [
     ("launch-intro", "hard", re.compile(r"(?i)\b(?:meet [\w ]{1,25}, your new|say hello to|enter [A-Z]\w+\.|think [\w ]{1,20} meets [\w ]{1,20})")),
     ("announce-humble", "hard", re.compile(r"(?i)\bi'?m (?:so )?(?:humbled|thrilled|excited) to (?:announce|share)\b")),
     ("lingering", "soft", re.compile(r"(?i)\b(?:the line i keep coming back to|i can'?t stop thinking about)\b")),
+    ("empty-announcement", "soft", re.compile(r"(?i)\b(?:(?:big|huge|exciting|great) (?:news|announcement|things?|update)s? (?:is |are )?(?:coming|soon|on the way)|something (?:big|new|exciting) is (?:coming|on the way|cooking)|stay tuned|watch this space)\b")),
     ("placeholder", "hard", re.compile(r"\[(?:NEED|TODO|TBD|INSERT)[^\]]*\]|\{\{[^}]+\}\}")),
 ]
 
-WORDS = {"placeholder": "Fill in the gap"}  # where the rule's own name would not tell the person what to do
+WORDS = {"placeholder": "Fill in the gap", "empty-announcement": "Nothing is announced yet, so say what it is"}  # where the rule's own name would not tell the person what to do
 
 DASH = re.compile(r"—|–| -- ")
 EMOJI_BULLET = re.compile(r"(?m)^\s*[\U0001F300-\U0001FAFF☀-➿]\s")
 HASHTAG = re.compile(r"(?<![\w&])#([A-Za-z][\w]*)")
 URL = re.compile(r"https?://\S+|\b[\w-]+\.(?:com|io|ai|dev|app|org|net)(?:/\S*)?", re.IGNORECASE)
+# an opening made only of these, and of small words, names nothing a reader can picture
+VAGUE = {
+    "excited", "thrilled", "happy", "proud", "glad", "news", "update", "updates", "announcement", "announce", "announcing", "share",
+    "sharing", "something", "things", "thing", "new", "big", "exciting", "huge", "great", "amazing", "journey", "work", "worked", "working",
+    "hard", "time", "team", "finally", "today", "week", "lately", "busy", "soon", "coming", "stuff"}
+SMALL = {
+    "i", "i'm", "im", "i've", "ive", "we", "we're", "we've", "our", "my", "the", "a", "an", "to", "is", "are", "am", "be", "been", "have",
+    "has", "had", "some", "this", "that", "it", "its", "it's", "with", "for", "on", "of", "and", "so", "very", "really", "just", "now",
+    "here", "about"}
 ZERO_WIDTH = re.compile(r"[\u200b-\u200f\u2060\ufeff]")  # removed only for checking, never from the post
 
 LIMITS = {
@@ -142,6 +152,11 @@ def lint(text: str, platform: str = "linkedin", *, allow_dashes: bool = False,
         for m in pat.finditer(text):
             add(Finding(rule, sev, WORDS.get(rule, rule.replace("-", " ")), m.group(0).strip(), _line_of(text, m.start())))
 
+    opening = re.split(r"(?<=[.!?])\s|\n", text.strip(), maxsplit=1)[0]
+    said = re.findall(r"[\w']+", opening.lower().replace("’", "'"))
+    if VAGUE.intersection(said) and not set(said) - VAGUE - SMALL and not any(f.rule == "empty-announcement" for f in res.findings):
+        add(Finding("vague-opening", "soft", "The first line names nothing yet, so try a thing, a number or a moment", opening, 1))
+
     # cluster words: 2+ in one paragraph (3+ in a short post) -> hard
     for para in re.split(r"\n\s*\n", text):
         hits = [m.group(0) for m in CLUSTER_WORDS.finditer(para)]
@@ -181,7 +196,7 @@ def lint(text: str, platform: str = "linkedin", *, allow_dashes: bool = False,
     if not links_ok:
         for m in URL.finditer(first_unit):
             add(Finding("link-in-body", "soft",
-                        "link in the post body costs reach; put it in the first comment/reply", m.group(0)))
+                        "link in the post body: the evidence on reach is mixed, the first comment or a reply works too", m.group(0)))
     if platform == "linkedin":
         first_line = text.strip().splitlines()[0] if text.strip() else ""
         if first_line.rstrip().endswith("?"):

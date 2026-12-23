@@ -1,0 +1,5 @@
+.box-pick { display: grid; justify-items: start; gap: 6px; min-width: 0; margin-bottom: var(--s3); }
+.box-pick > span { font-weight: 600; font-size: 15px; line-height: 20px; }
+.box-stage { position: relative; max-width: 100%; overflow: hidden; border-radius: var(--r1); box-shadow: 0 0 0 1px var(--edge); touch-action: none; cursor: crosshair; }
+.box-stage img { display: block; max-width: 100%; max-height: 320px; }
+.box-stage i { position: absolute; border: 2px solid var(--accent); background: var(--tint); pointer-events: none; }

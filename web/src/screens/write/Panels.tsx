@@ -37,7 +37,7 @@ export function Improve({ postId, disabled, run }: { postId: number; disabled: b
     <details className="write-panel">
       <summary>Improve with your writing engine {busy && <span className="muted small" role="status">{last.progress || "Waiting to start"}</span>}</summary>
       {engine.data && !engine.data.ready
-        ? <p className="small">{engine.data.reason || "No writing engine is set up yet."} <Link to={`/${slug}/settings`}>Choose one in Settings</Link></p>
+        ? <p className="small">{engine.data.reason || "No writing engine is set up yet."} <Link to={`/${slug}/settings`}>Open Settings</Link></p>
         : (
           <form className="write-improve" onSubmit={(e) => { e.preventDefault(); if (wish.trim() && !busy && !disabled) void run(() => start.mutateAsync({ kind: "improve", input: { post_id: postId, wish: wish.trim() } })); }}>
             <Field label="What should be better?"><textarea className="input" rows={2} maxLength={1000} value={wish} onChange={(e) => setWish(e.target.value)} placeholder="Shorter, and start with the result" /></Field>

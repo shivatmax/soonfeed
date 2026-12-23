@@ -94,7 +94,7 @@ function Grid({ assets, open }: { assets: Asset[]; open: (id: number) => void })
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
-  const rows: Placed[][] = justify(assets.map(ratioOf), width, phone ? 170 : wide ? 320 : 240, GAP);
+  const rows: Placed[][] = justify(assets.map(ratioOf), width, phone ? 150 : wide ? 210 : 180, GAP);
   const current = Math.min(at, assets.length - 1);
   const keys = (e: KeyboardEvent) => {
     const from = Number((e.target as HTMLElement).dataset.index);

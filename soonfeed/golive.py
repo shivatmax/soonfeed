@@ -14,11 +14,15 @@ from datetime import UTC, datetime, timedelta
 from itertools import accumulate
 from urllib.parse import quote
 
-from . import db, numbers, posts
+from . import db, handover, numbers, posts
+from .pipeline import learn
 from .xcount import LIMIT, x_count
 
 SITE = {"linkedin": "LinkedIn", "x": "X"}
 CHECK_AFTER = timedelta(minutes=15)
+ANSWER_AFTER = timedelta(hours=1)
+ANSWER_FOR = timedelta(hours=48)  # how long Today asks for answers
+TESTED_FOR = timedelta(days=14)
 MAX_PREFILL = 6000  # a longer web address is likely to be refused; copy and paste still works
 
 
@@ -66,15 +70,29 @@ def _compose_url(platform: str, body: str) -> tuple[str, str]:
     return "https://www.linkedin.com/feed/?shareActive=true", "The link may not fill in anything. Paste the words."
 
 
-def _files(steps: list, i: int, part: dict, label: str, when: str = "now") -> None:
-    for j, m in enumerate(part["media"]):
-        a = m.get("asset")
-        if not a:
-            continue
-        noun = {"image": "picture", "video": "video", "pdf": "PDF"}.get(a["kind"], "file")
-        _step(steps, f"media-{i}-{j}", f"Get the {noun}{label}", "Save it, then add it in the composer." if a["kind"] != "image"
-              else "Copy it and paste it in the composer, or save it and add it.", "download",
-              {"asset_id": a["id"], "url": a["url"], "kind": a["kind"], "filename": f"{noun.lower()}-{a['id']}"}, when)
+def _files(steps: list, post: dict, i: int, label: str, can: dict, when: str = "now") -> None:
+    media = [m for m in post["parts"][i]["media"] if m.get("asset")]
+    if not media:
+        return
+    assets = [m["asset"] for m in media]
+    nouns = {{"image": "picture", "video": "video", "pdf": "PDF"}.get(a["kind"], "file") for a in assets}
+    noun = "files" if len(nouns) > 1 else nouns.pop() + "s" * (len(assets) > 1)
+    named = handover.names(post, [(a["id"], (a.get("file") or {}).get("ext") or "bin") for a in assets])
+    files = [{"asset_id": a["id"], "url": a["url"], "kind": a["kind"], "filename": name} for a, name in zip(assets, named, strict=True)]
+    if can["copy"]:
+        _step(steps, f"files-{i}", f"Copy the {noun}{label}", "Then paste in the composer." if i else "One paste adds everything here.",
+              "files", {"part": i, "reveal": can["reveal"], "files": files}, when)
+        if not i:
+            _step(steps, "paste-0", "Paste it in the composer" if len(assets) == 1 else "Paste them in the composer",
+                  "Click in the composer and press Command V. "
+                  + ("" if all(a["kind"] == "image" for a in assets) else "Pasting is not confirmed for this kind of file on each site. ")
+                  + "If nothing appears, drag it in from Finder or save it.",
+                  "note", None, when)
+        return
+    for j, f in enumerate(files):
+        one = {"image": "picture", "video": "video", "pdf": "PDF"}.get(f["kind"], "file")
+        _step(steps, f"media-{i}-{j}", f"Get the {one}{label}", "Save it, then add it in the composer." if f["kind"] != "image"
+              else "Copy it and paste it in the composer, or save it and add it.", "download", f, when)
 
 
 def _alts(steps: list, i: int, part: dict, label: str) -> None:
@@ -96,9 +114,9 @@ def _later_parts(platform: str, parts: list[dict], manual_thread: bool) -> list[
 def kit(post: dict, now: datetime | None = None) -> dict:
     """The ordered steps for this exact post, as data the app draws."""
     now = now or posts.utcnow()
-    site = SITE[post["platform"]]
+    site, can = SITE[post["platform"]], handover.available()
     out = {"post_id": post["id"], "version": post["version"], "mode": "yourself", "why": "", "blocked": "",
-           "scheduled_at": post["scheduled_at"], "tz": post["tz"], "steps": []}
+           "scheduled_at": post["scheduled_at"], "tz": post["tz"], "handover": can, "steps": []}
     if post["status"] == "published":
         out["blocked"] = "It is already out."
         return out
@@ -122,10 +140,14 @@ def kit(post: dict, now: datetime | None = None) -> dict:
         if post.get("handed_over_at"):
             _step(steps, "old", f"Remove the old one in {site}", f"You handed an earlier version to {site}. Edit or delete it there so it does not go out twice.",
                   "open", "https://x.com/compose/post/unsent/scheduled" if post["platform"] == "x" else "https://www.linkedin.com/feed/?shareActive=true")
-        _step(steps, "copy-0", "Copy the words", "Keep them on the clipboard in case the link fills in nothing.", "copy", body["text"])
-        _files(steps, 0, body, "")
         url, note = _compose_url(post["platform"], body["text"])
-        _step(steps, "open", f"Open {site}", note, "open", url)
+        if any(m.get("asset") for m in body["media"]):  # one press, so the clipboard is then free for the files
+            said = note.replace(" Pictures are not, so add them yourself.", "").replace(" If the box is empty, paste them.", "")
+            _step(steps, "start", f"Copy words and open {site}", f"{said} If the box is empty, paste them before you go on.", "start", {"text": body["text"], "url": url})
+            _files(steps, post, 0, "", can)
+        else:
+            _step(steps, "copy-0", "Copy the words", "Keep them on the clipboard in case the link fills in nothing.", "copy", body["text"])
+            _step(steps, "open", f"Open {site}", note, "open", url)
         if mode == "scheduler":
             how = ("Choose the calendar icon in the composer and set this day and time. Free accounts are reported to have it on the web; check yours."
                    if post["platform"] == "x" else "Choose the clock icon (Schedule) and set this day and time. You can type a time that is not in the list.")
@@ -134,7 +156,7 @@ def kit(post: dict, now: datetime | None = None) -> dict:
         for i, p in enumerate(post["parts"]):
             if i and thread and not waits[i]:
                 _step(steps, f"copy-{i}", f"Add post {i + 1} of the thread", "Choose + in the composer, then paste.", "copy", p["text"])
-                _files(steps, i, p, f" for post {i + 1}")
+                _files(steps, post, i, f" for post {i + 1}", can)
                 _alts(steps, i, p, f" for post {i + 1}")
         if mode == "scheduler":
             _step(steps, "confirm", "It's scheduled there", f"Say so only after {site} shows it in its scheduled list.", "confirm", "hand-over")
@@ -149,7 +171,7 @@ def kit(post: dict, now: datetime | None = None) -> dict:
         noun = "first comment" if p["role"] == "first_comment" else "reply"
         wait = f"{minutes} minute{'s' * (minutes != 1)} after the post is out" if minutes else "as soon as the post is out"
         _step(steps, f"comment-{i}", f"Add the {noun}", f"{site} cannot schedule this. Paste it yourself {wait}.", "copy", p["text"], "later")
-        _files(steps, i, p, f" for the {noun}", "later")
+        _files(steps, post, i, f" for the {noun}", can, "later")
     if handed and future:
         _step(steps, "alarm", "Add an alarm", "A reminder to check it went live and to add anything left.", "download",
               {"url": f"posts/{post['id']}/alarm.ics", "kind": "calendar", "filename": f"post-{post['id']}.ics"}, "later")
@@ -158,6 +180,21 @@ def kit(post: dict, now: datetime | None = None) -> dict:
               {"url": f"posts/{post['id']}/alarm.ics", "kind": "calendar", "filename": f"post-{post['id']}.ics"}, "later")
     _step(steps, "link", "Paste the link", "Once it is out, open the post, copy its link and paste it here.", "link", None, "later")
     return out
+
+
+# ---------------------------------------------------------------- comments
+
+def _answered(con) -> set[int]:
+    """Posts whose comments you ticked as answered. The last tick counts."""
+    last = {r["post_id"]: r["kind"] for r in db.rows(con, "SELECT post_id, kind FROM post_events WHERE kind IN ('comments_answered','comments_open') ORDER BY id")}
+    return {pid for pid, kind in last.items() if kind == "comments_answered"}
+
+
+def answered(con, post_id: int, done: bool, now: datetime | None = None) -> None:
+    with db.tx(con):
+        if posts.load(con, post_id, now)["status"] != "published":
+            raise posts.Conflict("Only a post that is out has comments.")
+        posts._event(con, post_id, "comments_answered" if done else "comments_open")
 
 
 # ---------------------------------------------------------------- alarms
@@ -175,7 +212,8 @@ def alarm_posts(con, post_id: int | None = None) -> list[dict]:
             times.setdefault(r["post_id"], []).append(json.loads(r["detail"])["was"])
         for r in db.rows(con, "SELECT post_id, snapshot FROM post_revisions WHERE label = 'Approved'"):
             parts.setdefault(r["post_id"], []).append(json.loads(r["snapshot"])["parts"])
-    return [p | {"deleted": p["id"] in gone, "earlier_times": times.get(p["id"], []), "earlier_parts": parts.get(p["id"], [])} for p in out]
+    done = _answered(con)
+    return [p | {"deleted": p["id"] in gone, "earlier_times": times.get(p["id"], []), "earlier_parts": parts.get(p["id"], []), "answered": p["id"] in done} for p in out]
 
 
 def moments(post: dict, now: datetime | None = None) -> list[dict]:
@@ -205,13 +243,15 @@ def moments(post: dict, now: datetime | None = None) -> list[dict]:
         for i, p, wait in _later_parts(post["platform"], post["parts"], manual):
             noun = "first comment" if p["role"] == "first_comment" else "reply"
             add(f"part{i}", base_at + timedelta(minutes=wait), f"Add the {noun} on {site}: {short}", f"Paste this as the {noun}:\n\n{p['text']}")
+        if not post.get("answered"):
+            add("comments", base_at + ANSWER_AFTER, f"Answer the comments on {site}: {short}", "Open the post and answer what people wrote. Then tick it in Soonfeed.")
         if status != "published":
             add("check", base_at + CHECK_AFTER, f"Check it went live on {site}: {short}", "Open the post, copy its link and paste it in Soonfeed.")
 
     times = [t for t in (at, post["published_at"], *post.get("earlier_times", [])) if t]
     if times:
         last, have = posts.parse_iso(max(times)), {m["key"] for m in out}
-        earlier = {"post": timedelta(0), "check": CHECK_AFTER}
+        earlier = {"post": timedelta(0), "check": CHECK_AFTER, "comments": ANSWER_AFTER}
         for parts in (*post.get("earlier_parts", []), (post.get("approved_content") or post)["parts"], post["parts"]):
             earlier |= {f"part{i}": timedelta(minutes=wait) for i, _, wait in _later_parts(post["platform"], parts, not post.get("handed_over_at"))}
         for key, after in earlier.items():
@@ -292,5 +332,13 @@ def today(con, now: datetime | None = None) -> dict:
     groups = ([p for p in planned if at(p) - now <= timedelta(minutes=30)], [p for p in planned if at(p) - now <= timedelta(hours=24)] + [p for p in needy if at(p) and at(p) - now <= timedelta(hours=48)],
               needy, [p for p in all_posts if p["state"] == "missed"])
     headline = next((min(g, key=rank)["id"] for g in groups if g), needs[0]["post_id"] if needs else None)
+    out_at = [(p, posts.parse_iso(p["published_at"])) for p in all_posts if p["status"] == "published" and p["published_at"]]
+    out_at.sort(key=lambda x: x[1], reverse=True)
+    done = _answered(con)
+    comments = [{"post_id": p["id"], "url": p["url"], "done": p["id"] in done} for p, when in out_at if timedelta(0) <= now - when <= ANSWER_FOR]
+    tested = []
+    for p, when in out_at:
+        if len(tested) < 3 and now - when <= TESTED_FOR and p["why"].get("tests") and (got := learn.result(con, p)):
+            tested.append({"post_id": p["id"]} | got)
     return {"headline_post_id": headline, "needs": needs, "next": [p["id"] for p in soon],
-            "numbers_due": numbers.due(con, now), "medians": numbers.medians(con)}
+            "numbers_due": numbers.due(con, now), "medians": numbers.medians(con), "comments": comments, "tested": tested}

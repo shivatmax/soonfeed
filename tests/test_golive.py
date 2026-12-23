@@ -4,10 +4,16 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from soonfeed import db, golive, library, posts
+from soonfeed import db, golive, handover, library, posts
 from soonfeed.cli import main
 
 NOW = datetime(2030, 3, 1, 9, 0, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def a_mac(monkeypatch):
+    """The kit must read the same on every computer the tests run on."""
+    monkeypatch.setattr(handover, "available", lambda: {"copy": True, "reveal": True})
 
 
 def make(con, platform="linkedin", text="Acorn is out", *, when=NOW + timedelta(days=2), parts=None, approve=True, **kw):
@@ -63,17 +69,33 @@ def test_linkedin_single_post_uses_the_native_scheduler(con, picture):
     k = golive.kit(p, NOW)
     assert k["mode"] == "scheduler" and not k["blocked"]
     order = ids(k)
-    for x in ("copy-0", "media-0-0", "open", "schedule", "alt-0-0", "confirm", "comment-1", "link"):
+    assert order[:3] == ["start", "files-0", "paste-0"] and "copy-0" not in order and "open" not in order
+    for x in ("schedule", "alt-0-0", "confirm", "comment-1", "link"):
         assert x in order, x
-    assert order.index("copy-0") < order.index("open") < order.index("schedule") < order.index("confirm") < order.index("comment-1") < order.index("link")
-    assert step(k, "copy-0")["value"] == "Acorn is out"
-    assert step(k, "media-0-0")["value"]["asset_id"] == a["id"]
+    assert order.index("paste-0") < order.index("schedule") < order.index("confirm") < order.index("comment-1") < order.index("link")
+    assert step(k, "start")["title"] == "Copy words and open LinkedIn"
+    assert step(k, "start")["value"]["text"] == "Acorn is out"
+    assert step(k, "files-0")["title"] == "Copy the picture"
+    assert step(k, "files-0")["value"]["part"] == 0
+    [file] = step(k, "files-0")["value"]["files"]
+    assert file["asset_id"] == a["id"] and file["filename"] == "Acorn-is-out.png"
+    assert "not confirmed" not in step(k, "paste-0")["detail"]
+    p["parts"][0]["media"][0]["asset"]["kind"] = "video"
+    assert "not confirmed" in step(golive.kit(p, NOW), "paste-0")["detail"]
     assert step(k, "schedule")["value"] == p["scheduled_at"]
     assert step(k, "alt-0-0")["value"] == "The app"
     assert step(k, "confirm")["value"] == "hand-over"
     assert step(k, "comment-1")["when"] == "later"
-    url = step(k, "open")["value"]
-    assert url.startswith("https://www.linkedin.com/feed/") and "may not fill in" in step(k, "open")["detail"]
+    url = step(k, "start")["value"]["url"]
+    assert url.startswith("https://www.linkedin.com/feed/") and "may not fill in" in step(k, "start")["detail"]
+
+
+def test_without_a_mac_the_kit_keeps_save_file(con, picture, monkeypatch):
+    monkeypatch.setattr(handover, "available", lambda: {"copy": False, "reveal": False})
+    a = library.add(con, picture, description="shot")
+    k = golive.kit(make(con, parts=[{"role": "body", "text": "Acorn is out", "media": [{"asset_id": a["id"], "alt_text": "The app"}]}]), NOW)
+    assert ids(k)[:2] == ["start", "media-0-0"] and "files-0" not in ids(k)
+    assert step(k, "media-0-0")["value"]["asset_id"] == a["id"]
 
 
 def test_x_short_post_prefills_body_only(con):
@@ -146,7 +168,7 @@ def test_ics_parses_back_folds_utf8_and_escapes(con):
     raw = golive.ics([p], "acorn", NOW)
     events = parse_ics(raw)
     by = {e["UID"].split("-", 2)[-1].split("@")[0]: e for e in events}
-    assert set(by) == {"post", "part1", "check"}
+    assert set(by) == {"post", "part1", "check", "comments"}
     post = by["post"]
     assert TEXT in post["DESCRIPTION"]
     assert post["DTSTART"] == p["scheduled_at"].replace("-", "").replace(":", "")
@@ -176,7 +198,7 @@ def test_handed_over_cancels_the_manual_alarm(con):
 def test_thread_replies_ride_with_the_post_until_they_have_a_delay(con):
     p = make(con, "x", parts=[{"role": "body", "text": "one"}, {"role": "reply", "text": "two"}, {"role": "reply", "text": "three", "delay_min": 60}])
     events = parse_ics(golive.ics([p], "acorn", NOW))
-    assert sorted(e["UID"].split("-", 2)[-1].split("@")[0] for e in events) == ["check", "part2", "post"]
+    assert sorted(e["UID"].split("-", 2)[-1].split("@")[0] for e in events) == ["check", "comments", "part2", "post"]
     post = next(e for e in events if "-post@" in e["UID"])
     assert "two" in post["DESCRIPTION"] and "three" not in post["DESCRIPTION"]
 
@@ -201,7 +223,7 @@ def test_delays_add_up_from_the_real_time_it_went_out(con):
     p = make(con, parts=[{"role": "body", "text": "hello"}, {"role": "first_comment", "text": "link", "delay_min": 10}, {"role": "reply", "text": "more", "delay_min": 20}])
     out = NOW + timedelta(days=2, hours=1)
     p = posts.mark_published(con, p["id"], p["version"], "https://www.linkedin.com/posts/example_activity-1", now=out)
-    assert {m["key"]: m["when"] - out for m in golive.moments(p, out) if not m["cancelled"]} == {"part1": timedelta(minutes=10), "part2": timedelta(minutes=30)}
+    assert {m["key"]: m["when"] - out for m in golive.moments(p, out) if not m["cancelled"]} == {"part1": timedelta(minutes=10), "part2": timedelta(minutes=30), "comments": timedelta(hours=1)}
 
 
 SECRET = "Alpha words that were deleted"
@@ -222,7 +244,7 @@ def test_alarms_of_a_post_that_no_longer_needs_them_are_cancelled(client, con, c
         r = client.get(f"/api/p/acorn/{address}")
         assert r.status_code == 200, address
         after = by_key(r.content.decode())
-        assert set(after) == set(before) == {"post", "part1", "check"}
+        assert set(after) == set(before) == {"post", "part1", "check", "comments"}
         for key, e in after.items():
             assert e["UID"] == before[key]["UID"] and int(e["SEQUENCE"]) > int(before[key]["SEQUENCE"])
             assert e["STATUS"] == "CANCELLED" and e["alarms"] == [] and e["DTSTART"] == before[key]["DTSTART"]
@@ -252,7 +274,7 @@ def test_posted_early_cancels_what_was_planned_for_later(con):
     posts.mark_published(con, p["id"], p["version"], "https://www.linkedin.com/posts/example_activity-1", now=NOW)
     later = NOW + timedelta(hours=5)
     events = by_key(golive.ics(golive.alarm_posts(con), "acorn", later))
-    assert {k: e.get("STATUS") for k, e in events.items()} == dict.fromkeys(("post", "part1", "check"), "CANCELLED")
+    assert {k: e.get("STATUS") for k, e in events.items()} == dict.fromkeys(("post", "part1", "check", "comments"), "CANCELLED")
 
 
 def test_posts_that_never_had_an_alarm_cancel_nothing(client, con):
@@ -300,7 +322,7 @@ def test_alarms_command(con, tmp_path, capsys):
 def test_today(client, con):
     assert client.get("/api/p/acorn/today").json() == {
         "headline_post_id": None, "needs": [], "next": [], "numbers_due": [],
-        "medians": {"linkedin": {"impressions": None, "n": 0}, "x": {"impressions": None, "n": 0}}}
+        "medians": {"linkedin": {"impressions": None, "n": 0}, "x": {"impressions": None, "n": 0}}, "comments": [], "tested": []}
     soon = datetime.now(UTC) + timedelta(hours=3)
     local = soon.astimezone(__import__("zoneinfo").ZoneInfo("Asia/Kolkata"))
     d = posts.create(con, "x", parts=[{"role": "body", "text": "hi"}], local_date=local.strftime("%Y-%m-%d"), local_time=local.strftime("%H:%M"))

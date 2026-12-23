@@ -63,6 +63,9 @@ function StepAction({ step, post, tz, done }: { step: Step; post: Post; tz: stri
     case "copy": return <CopyText text={String(step.value ?? "")} done={done} />;
     case "open": return <a className="btn quiet" href={String(step.value)} target="_blank" rel="noopener noreferrer" onClick={done}>{step.title.startsWith("Open") ? step.title : "Open"}</a>;
     case "download": return <Download value={step.value as FileValue} done={done} />;
+    case "start": return <Start value={step.value as { text: string; url: string }} label={step.title} done={done} />;
+    case "files": return <Files post={post} value={step.value as FilesValue} label={step.title} done={done} />;
+    case "note": return null;
     case "time": return step.value ? <When at={String(step.value)} zone={tz} /> : null;
     case "confirm": return <Confirm post={post} done={done} />;
     case "link": return <PasteLink post={post} done={done} />;
@@ -76,7 +79,51 @@ function CopyText({ text, done }: { text: string; done: () => void }) {
       <Button look="quiet" onClick={async () => { const ok = await copyText(text); setState(ok ? "ok" : "no"); if (ok) done(); }}>
         <Icon name={state === "ok" ? "check" : "copy"} size={18} />{state === "ok" ? "Copied" : "Copy"}
       </Button>
-      {state === "no" && <label className="live-manual"><span>Your browser would not copy. Select this and copy it.</span><textarea className="input" readOnly rows={5} value={text} onFocus={(e) => e.target.select()} /></label>}
+      {state === "no" && <ByHand text={text} />}
+    </>
+  );
+}
+
+const ByHand = ({ text }: { text: string }) => <label className="live-manual"><span>Your browser would not copy. Select this and copy it.</span><textarea className="input" readOnly rows={5} value={text} onFocus={(e) => e.target.select()} /></label>;
+
+/** One press: the words go to the clipboard and the composer opens. A real link, so no pop-up blocker stops it. */
+function Start({ value, label, done }: { value: { text: string; url: string }; label: string; done: () => void }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <>
+      <a className="btn soft" href={value.url} target="_blank" rel="noopener noreferrer"
+        onClick={() => void copyText(value.text).then((ok) => { setFailed(!ok); if (ok) done(); })}>{label}</a>
+      {failed && <ByHand text={value.text} />}
+    </>
+  );
+}
+
+interface FilesValue { part: number; reveal: boolean; files: (FileValue & { asset_id: number })[] }
+/** The server puts the files on this Mac's clipboard or shows them in Finder. Save file works without either. */
+function Files({ post, value, label, done }: { post: Post; value: FilesValue; label: string; done: () => void }) {
+  const slug = useSlug(), toast = useToast();
+  const [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
+  const ask = async (what: "copy" | "reveal") => {
+    setBusy(true);
+    try {
+      await api(projectPath(slug, `/handover/${what}`), { json: { post_id: post.id, part: value.part } });
+      if (what === "copy") { setCopied(true); done(); }
+    } catch (e) { toast.fail(e); }
+    finally { setBusy(false); }
+  };
+  return (
+    <>
+      <span className="live-row">
+        <Button look="soft" disabled={busy} onClick={() => void ask("copy")}><Icon name={copied ? "check" : "copy"} size={18} />{copied ? "Copied" : label}</Button>
+        {value.reveal && <Button look="quiet" disabled={busy} onClick={() => void ask("reveal")}>Show in Finder</Button>}
+        {value.files.map((f, i) => <a key={f.asset_id} className="btn quiet" href={fileUrl(slug, f)} download={f.filename} onClick={done}>{value.files.length > 1 ? `Save file ${i + 1}` : "Save file"}</a>)}
+      </span>
+      {value.reveal && (
+        <details className="live-phone">
+          <summary>Post from your phone</summary>
+          <p className="small muted">Choose Show in Finder, right click the file, then Share and AirDrop. Send yourself the words too, and paste both in the app on your phone.</p>
+        </details>
+      )}
     </>
   );
 }
