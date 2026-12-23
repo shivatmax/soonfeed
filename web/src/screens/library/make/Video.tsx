@@ -38,7 +38,7 @@ export default function Video({ form, setForm }: { form: VideoForm; setForm: (f:
   const off = work.busy || !form.formats.length, start = () => work.run({ spec: spec() });
   return (
     <>
-      <LibHead tab="make"><Button disabled={off} onClick={start}>Make video</Button></LibHead>
+      <LibHead><Button disabled={off} onClick={start}>Make video</Button></LibHead>
       <div className="make-split">
       <div className="make-side">
         <JobState work={work} />
@@ -104,7 +104,7 @@ export default function Video({ form, setForm }: { form: VideoForm; setForm: (f:
           <label className="make-drop small"><span>Add a sound file</span><input type="file" accept=".mp3,.wav,.m4a,.aac,.aiff,.flac,.ogg" onChange={(e) => { void addSound(e.target.files?.[0]); e.target.value = ""; }} /></label>
           {options.data?.say && <label className="make-check"><input type="checkbox" checked={form.voice} onChange={(e) => patch({ voice: e.target.checked })} />Read the words aloud with this Mac's voice</label>}
           {options.data && !(options.data.browser && options.data.ffmpeg) && <p className="make-bad" role="alert">Video needs Chrome or Chromium, and ffmpeg, on this computer.</p>}
-          <Button look="dark" disabled={off} onClick={start}>Make this video</Button>
+          <Button look="soft" disabled={off} onClick={start}>Make this video</Button>
         </section>
       </form>
       </div>

@@ -5,24 +5,23 @@ import { api } from "@/lib/api";
 import { keys, useProjects } from "@/lib/data";
 import { myZone } from "@/lib/time";
 import type { Project } from "@/lib/types";
-import { Sky, SkyHead } from "@/shell/Sky";
-import { TopBar } from "@/shell/Shell";
+import { PageHead } from "@/shell/PageHead";
 import { Button, Failed, Field, Icon, Loading } from "@/ui";
-import { Stamp } from "@/ui/Stamp";
 import "./settings/settings.css";
 
 const HOW = [
-  ["08:45", "Write your posts", "For LinkedIn and X, on your own or with a writing engine."],
-  ["12:30", "Give each one a time", "Nothing publishes by itself. You always press post."],
-  ["19:30", "See your feed early", "Slide forward in time and look before anyone else does."],
+  ["Write your posts", "For LinkedIn and X, on your own or with a writing engine."],
+  ["Give each one a time", "Nothing publishes by itself. You always press post."],
+  ["See your feed early", "Pick a later day and look before anyone else does."],
 ];
 
 function Frame({ lead, back, children }: { lead: string; back?: ReactNode; children: ReactNode }) {
   return (
-    <main><Sky view={{ hour: 20, size: "tall" }} top={<TopBar left={<span className="project">Soonfeed</span>} />}>
-      <SkyHead title="See your feed before it happens." lead={lead}>{back}</SkyHead>
-      <div className="page proj">{children}</div>
-    </Sky></main>
+    <main className="page proj">
+      <p className="proj-name"><img src="/icon.svg" alt="" width={28} height={28} />Soonfeed</p>
+      <PageHead title="See your feed before it happens" lead={lead}>{back}</PageHead>
+      {children}
+    </main>
   );
 }
 
@@ -62,7 +61,7 @@ export default function Projects() {
           <Field label="What is it, in a sentence?"><input className="input" value={about} onChange={(e) => setAbout(e.target.value)} maxLength={200} /></Field>
           <Button type="submit" disabled={busy || !name.trim()}>Start project</Button>
         </form>
-        <ul className="proj-how">{HOW.map(([clock, title, text]) => <li key={clock}><Stamp clock={clock!} /><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul>
+        <ul className="proj-how">{HOW.map(([title, text], i) => <li key={title}><span aria-hidden="true">{i + 1}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul>
       </div>
     </Frame>
   );

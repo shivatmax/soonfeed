@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
 import { ApiError } from "@/lib/api";
 import { useSlug } from "@/lib/data";
-import { hourColour, hourOf } from "@/lib/sky";
+import { hourOf } from "@/lib/dayparts";
 import { SITE } from "@/lib/states";
 import { fmtDay, localDate, zoneCity } from "@/lib/time";
 import type { Platform, Post } from "@/lib/types";
@@ -77,7 +77,7 @@ export default function NewCampaign({ posts, tz, now, onClose }: { posts: Post[]
               <ol className="camp-days" aria-label="Resulting days">
                 {rows.map((r, i) => (
                   <li key={i} className={r.past ? "past" : ""}>
-                    <i aria-hidden="true" style={{ background: hourColour(hourOf(r.time)) }} /><time>{fmtDay(r.date)} {r.time}</time><PlatformMark platform={r.platform} size={18} /><span>{r.role}</span>
+                    <time>{fmtDay(r.date)} {r.time}</time><PlatformMark platform={r.platform} size={18} /><span>{r.role}</span>
                     {(r.past || r.warnings.length > 0) && <span className="camp-warn">{[...(r.past ? ["In the past"] : []), ...r.warnings].join(". ")}</span>}
                   </li>
                 ))}

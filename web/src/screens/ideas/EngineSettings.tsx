@@ -88,7 +88,7 @@ function Form({ status, found }: { status: EngineStatus; found: Found[] }) {
       {(c.engine === "claude" || c.engine === "codex") && <Field label="Model (optional)" hint="Leave empty for the program's own choice."><input className="input" value={c.model} onChange={(e) => set({ model: e.target.value })} /></Field>}
 
       <div className="ideas-row">
-        <Button look="dark" type="submit" disabled={!!busy}>{busy === "save" ? "Saving" : "Save"}</Button>
+        <Button look="soft" type="submit" disabled={!!busy}>{busy === "save" ? "Saving" : "Save"}</Button>
         {c.engine !== "" && <Button look="quiet" disabled={!!busy} onClick={test}>{busy === "test" ? "Testing, up to a minute" : "Save and test"}</Button>}
       </div>
       <div role="status">

@@ -1,20 +1,19 @@
 import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
-import { type FormEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { postMs, usePostActions, usePosts, useProject, useSequences, useSlug } from "@/lib/data";
 import { useNow } from "@/lib/now";
 import { minutesIn } from "@/lib/parts";
 import { SITE } from "@/lib/states";
-import { dayDiff, fmtDay, localDate, localTime, zoneCity } from "@/lib/time";
+import { dayDiff, fmtDay, localDate, zoneCity } from "@/lib/time";
 import type { Platform, Post, Sequence } from "@/lib/types";
 import { FeedPost } from "@/previews";
 import { Button, Empty, Failed, Field, Icon, IconButton, Loading, Menu, PlatformMark, Segmented, Sheet, StateBadge, useToast } from "@/ui";
-import { SkyHead } from "@/shell/Sky";
-import { HourLine } from "@/ui/HourLine";
+import { PageHead } from "@/shell/PageHead";
 import { PostChip } from "@/ui/PostChip";
 import { handAgain } from "../calendar/useMove";
 import { useCampaignActions } from "./api";
-import { canSwap, days, delayWord, fixed, gaps, leadWords, liesFlat, minGap, moving, newSlot, nextUp, posts as postsWord, reach, slot, split, swapChanges, thenAt } from "./logic";
+import { canSwap, days, delayWord, fixed, gaps, leadWords, minGap, moving, newSlot, nextUp, posts as postsWord, slot, split, swapChanges, thenAt } from "./logic";
 
 type Ask =
   | { kind: "gap"; post: Post; gap: number; min: number }
@@ -25,22 +24,20 @@ type Ask =
 export default function CampaignView({ id }: { id: number }) {
   const slug = useSlug(), sequences = useSequences(), posts = usePosts(), project = useProject();
   const failed = sequences.error ?? posts.error ?? project.error;
-  const back = <Link className="camp-back" to={`/${slug}/campaigns`}><Icon name="back" size={18} />Campaigns</Link>;
+  const back = { to: `/${slug}/campaigns`, label: "Campaigns" };
   if (!sequences.data || !posts.data || !project.data) {
     return <>
-      <SkyHead title="Campaign" />
-      {back}
+      <PageHead title="Campaign" back={back} />
       {failed ? <Failed what="This campaign" error={failed} retry={() => { void sequences.refetch(); void posts.refetch(); void project.refetch(); }} /> : <Loading />}
     </>;
   }
   const seq = sequences.data.find((s) => s.id === id);
-  if (!seq) return <><SkyHead title="Campaign" />{back}<Empty title="That campaign isn't here">It may have been deleted. Its posts are still in your calendar.</Empty></>;
+  if (!seq) return <><PageHead title="Campaign" back={back} /><Empty title="That campaign isn't here">It may have been deleted. Its posts are still in your calendar.</Empty></>;
   return <Line seq={seq} all={posts.data} back={back} />;
 }
 
-function Line({ seq, all, back }: { seq: Sequence; all: Post[]; back: ReactNode }) {
+function Line({ seq, all, back }: { seq: Sequence; all: Post[]; back: { to: string; label: string } }) {
   const slug = useSlug(), go = useNavigate(), project = useProject().data!, actions = usePostActions(), toast = useToast(), now = useNow();
-  const [body, width] = useWidth();
   const { mine, placed, loose } = split(all, seq.id);
   const between = gaps(placed);
   const first = placed[0] ? slot(placed[0])!.date : null;
@@ -52,7 +49,7 @@ function Line({ seq, all, back }: { seq: Sequence; all: Post[]; back: ReactNode 
 
   const select = (p: Post) => {
     setChosen(p.id);
-    if (window.matchMedia?.("(max-width: 699px)").matches) requestAnimationFrame(() => preview.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
+    if (window.matchMedia?.("(max-width: 899px)").matches) requestAnimationFrame(() => preview.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
 
   /** Moves by whole days and offers the opposite move. */
@@ -91,28 +88,23 @@ function Line({ seq, all, back }: { seq: Sequence; all: Post[]; back: ReactNode 
   const placedRef = useRef(placed);
   placedRef.current = placed;
 
-  const stops = placed.map((p) => ({ key: p.id, ms: postMs(p)!, platform: p.platform, post: p }));
-  const flat = liesFlat(stops, width), beside = !flat && width >= 620;
   const todo = nextUp(placed, loose);
   const coming = placed.find((p) => !fixed(p) && postMs(p)! >= now);
   const seeAt = (p: Post | undefined) => { if (p) void go(`/${slug}/then?at=${thenAt(postMs(p)!)}`); };
-  const next = coming && { ms: postMs(coming)!, tz: project.tz, onSun: () => seeAt(coming), sunLabel: `The next post goes out at ${localTime(postMs(coming)!, project.tz)}. See your feed then` };
 
   const stop = (p: Post, i: number) => {
     const at = slot(p)!, prev = placed[i - 1], after = placed[i + 1];
-    // beside the date when the line stands up; its own row, away from the line, when it lies flat
     const tools = (
       <div className="camp-order">
-        {flat && prev && <IconButton label={`Add a post before ${p.title}`} onClick={() => setAsk({ kind: "add", prev, next: p })}><Icon name="plus" size={18} /></IconButton>}
         {!fixed(p) && placed.length > 1 && <>
-          <IconButton label={`Move earlier: ${p.title}`} disabled={!prev || !canSwap(p, prev, now)} onClick={() => void swap(p, prev!)}><span className={flat ? "camp-arrow" : "camp-arrow camp-up"}><Icon name={flat ? "back" : "down"} size={18} /></span></IconButton>
-          <IconButton label={`Move later: ${p.title}`} disabled={!after || !canSwap(p, after, now)} onClick={() => void swap(p, after!)}><span className="camp-arrow"><Icon name={flat ? "next" : "down"} size={18} /></span></IconButton>
+          <IconButton label={`Move earlier: ${p.title}`} disabled={!prev || !canSwap(p, prev, now)} onClick={() => void swap(p, prev!)}><span className="camp-arrow camp-up"><Icon name="down" size={18} /></span></IconButton>
+          <IconButton label={`Move later: ${p.title}`} disabled={!after || !canSwap(p, after, now)} onClick={() => void swap(p, after!)}><span className="camp-arrow"><Icon name="down" size={18} /></span></IconButton>
         </>}
       </div>
     );
     return (
-      <Node post={p} selected={p.id === selected?.id} roomy={!flat} onSelect={select} onDrop={onDrop} after={flat ? tools : null}>
-        <div className="camp-day"><b>Day {dayDiff(first!, at.date) + 1}</b><span>{fmtDay(at.date)}</span>{!flat && tools}</div>
+      <Node post={p} selected={p.id === selected?.id} onSelect={select} onDrop={onDrop}>
+        <div className="camp-day"><b>Day {dayDiff(first!, at.date) + 1}</b><span>{fmtDay(at.date)}</span>{tools}</div>
       </Node>
     );
   };
@@ -124,42 +116,36 @@ function Line({ seq, all, back }: { seq: Sequence; all: Post[]; back: ReactNode 
         {!fixed(p) && p.scheduled_at
           ? <button type="button" className="camp-gap-btn" aria-label={`Gap before ${p.title}: ${words}. Change`} onClick={() => setAsk({ kind: "gap", post: p, gap, min: minGap(prev, p) })}>{words}</button>
           : <span className="camp-gap-still">{words}</span>}
-        {!flat && <IconButton label={`Add a post before ${p.title}`} onClick={() => setAsk({ kind: "add", prev, next: p })}><Icon name="plus" size={18} /></IconButton>}
+        <IconButton label={`Add a post before ${p.title}`} onClick={() => setAsk({ kind: "add", prev, next: p })}><Icon name="plus" size={18} /></IconButton>
       </>
     );
   };
 
   return (
     <>
-      <SkyHead title={seq.name} lead={leadWords(mine, placed, todo?.post ?? null)} at={next}>
+      <PageHead title={seq.name} lead={leadWords(mine, placed, todo?.post ?? null)} back={back}>
         {!mine.length ? <Button onClick={() => setAsk({ kind: "add" })}>Add the first post</Button>
           : todo ? <Button onClick={() => void go(`/${slug}/write/${todo.post.id}`)}>{todo.label}</Button>
           : placed.length > 0 && <Button onClick={() => seeAt(coming ?? placed[0])}>See it in your feed</Button>}
-      </SkyHead>
+        {mine.length > 0 && <Button look="quiet" aria-label="Add a post" onClick={() => setAsk({ kind: "add", prev: placed[placed.length - 1] })}><Icon name="plus" size={18} /><span>Add<span className="camp-wide"> a post</span></span></Button>}
+        <Menu label="Campaign actions" trigger={<Icon name="more" />}>
+          <button type="button" role="menuitem" onClick={() => setAsk({ kind: "all" })} disabled={!moving(mine).length}>Move every post…</button>
+          <button type="button" role="menuitem" onClick={() => setAsk({ kind: "rename" })}>Rename and notes</button>
+          <button type="button" role="menuitem" onClick={() => setAsk({ kind: "template" })} disabled={!placed.length}>Save as template</button>
+          <button type="button" role="menuitem" className="danger" onClick={() => setAsk({ kind: "delete" })}>Delete campaign</button>
+        </Menu>
+      </PageHead>
 
-      <div className="camp-tools">
-        {back}
-        <div className="camp-bar">
-          <Button look="quiet" disabled={!moving(mine).length} onClick={() => setAsk({ kind: "all" })}>Shift all…</Button>
-          <Button look="dark" onClick={() => setAsk({ kind: "add", prev: placed[placed.length - 1] })}><Icon name="plus" size={18} />Post</Button>
-          <Menu label="Campaign actions" trigger={<Icon name="more" />}>
-            <button type="button" role="menuitem" onClick={() => setAsk({ kind: "rename" })}>Rename and notes</button>
-            <button type="button" role="menuitem" onClick={() => setAsk({ kind: "template" })} disabled={!placed.length}>Save as template</button>
-            <button type="button" role="menuitem" className="danger" onClick={() => setAsk({ kind: "delete" })}>Delete campaign</button>
-          </Menu>
-        </div>
-      </div>
       {seq.notes && <p className="camp-notes">{seq.notes}</p>}
 
       {!mine.length && <Empty title="No posts yet">Add posts one by one, a few days apart.</Empty>}
 
       {mine.length > 0 && (
-        <div ref={body} className={`camp-body ${beside ? "camp-split" : ""} ${flat ? "camp-flat" : ""}`}>
+        <div className="camp-body">
           <div className="camp-col">
             {placed.length > 0 && (
               <section className="camp-line" aria-label="Posts in order">
-                <HourLine tz={project.tz} from={reach(stops)[0]} to={reach(stops)[1]} between={(_, right) => <div className="camp-between">{daysBetween(Number(right.key))}</div>}
-                  stops={stops.map((s, i) => ({ key: s.key, ms: s.ms, platform: s.platform, card: stop(s.post, i) }))} />
+                <ol className="camp-steps">{placed.map((p, i) => <li key={p.id}>{i > 0 && <div className="camp-between">{daysBetween(p.id)}</div>}{stop(p, i)}</li>)}</ol>
               </section>
             )}
             {loose.length > 0 && (
@@ -169,7 +155,7 @@ function Line({ seq, all, back }: { seq: Sequence; all: Post[]; back: ReactNode 
                   {loose.map((p) => (
                     <li key={p.id} className={p.id === selected?.id ? "camp-on" : ""}>
                       <PostChip post={p} onOpen={select} />
-                      {!fixed(p) && <Button look="quiet" onClick={() => actions.update(p.id, newSlot(placed[placed.length - 1], undefined, localDate(Date.now(), project.tz))).then(() => setChosen(p.id), toast.fail)}>Put on the line</Button>}
+                      {!fixed(p) && <Button look="quiet" onClick={() => actions.update(p.id, newSlot(placed[placed.length - 1], undefined, localDate(Date.now(), project.tz))).then(() => setChosen(p.id), toast.fail)}>Give it a day</Button>}
                     </li>
                   ))}
                 </ul>
@@ -185,22 +171,7 @@ function Line({ seq, all, back }: { seq: Sequence; all: Post[]; back: ReactNode 
   );
 }
 
-/** How wide an element is, so the page can tell whether the line will lie flat in it. */
-function useWidth() {
-  const [el, setEl] = useState<HTMLElement | null>(null), [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    if (!el) return;
-    const measure = () => setWidth(el.clientWidth);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [el]);
-  return [setEl, width] as const;
-}
-
-function Node({ post, selected, roomy, onSelect, onDrop, children, after }: { after: ReactNode; post: Post; selected: boolean; roomy: boolean; onSelect: (p: Post) => void; onDrop: (from: number, to: number) => void; children: ReactNode }) {
+function Node({ post, selected, onSelect, onDrop, children }: { post: Post; selected: boolean; onSelect: (p: Post) => void; onDrop: (from: number, to: number) => void; children: ReactNode }) {
   const [card, setCard] = useState<HTMLElement | null>(null);
   const [over, setOver] = useState(false);
   const can = !fixed(post) && !!post.scheduled_at;
@@ -218,8 +189,7 @@ function Node({ post, selected, roomy, onSelect, onDrop, children, after }: { af
   return (
     <div className={`camp-node ${selected ? "camp-on" : ""} ${over ? "camp-over" : ""}`} aria-current={selected || undefined}>
       {children}
-      <PostChip post={post} onOpen={onSelect} dragHandleRef={setCard} roomy={roomy} />
-      {after}
+      <PostChip post={post} onOpen={onSelect} dragHandleRef={setCard} roomy />
     </div>
   );
 }
@@ -232,8 +202,8 @@ function Preview({ post, slug, profiles, projectTz, now, ref_ }: { post: Post; s
       <header>
         <p><PlatformMark platform={post.platform} /><time>{at ? `${fmtDay(at.date)} ${at.time}` : "No day yet"}{at && post.tz !== projectTz ? ` ${zoneCity(post.tz)}` : ""}</time><StateBadge state={post.state} /></p>
         <div className="camp-bar">
-          <Link className="btn dark" to={`/${slug}/write/${post.id}`}>Open</Link>
-          {ms !== null && <Link className="btn quiet" to={`/${slug}/then?at=${thenAt(ms)}`}>See it in the future</Link>}
+          <Link className="btn soft" to={`/${slug}/write/${post.id}`}>Open</Link>
+          {ms !== null && <Link className="btn quiet" to={`/${slug}/then?at=${thenAt(ms)}`}>See it in your feed</Link>}
         </div>
       </header>
       {post.note && <p className="camp-brief"><b>What this post should do</b> {post.note}</p>}
@@ -295,7 +265,7 @@ function Dialogs({ ask, seq, mine, shift, onClose, onAdded }: { ask: Ask; seq: S
   }
   if (ask.kind === "all") {
     const n = Number(gap), ok = Number.isInteger(n) && n >= 1 && n <= 365, by = ok ? (way === "later" ? n : -n) : 0, list = moving(mine);
-    return form("Shift all", by ? `Move ${postsWord(list.length)}` : "Move", () => shift(by), <>
+    return form("Move every post", by ? `Move ${postsWord(list.length)}` : "Move", () => shift(by), <>
       <Segmented label="Direction" value={way} onChange={setWay} options={[{ value: "later", label: "Later" }, { value: "earlier", label: "Earlier" }]} />
       <Field label="Days"><input className="input" type="number" inputMode="numeric" min={1} max={365} value={gap} onChange={(e) => setGap(e.target.value)} /></Field>
       {effect(list, by)}

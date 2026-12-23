@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { usePosts, useProject, useSequences, useSlug } from "@/lib/data";
 import { addDays, dayDiff, fmtDay, fmtDayMonth, localTime } from "@/lib/time";
-import { hourOf } from "@/lib/sky";
+import { hourOf } from "@/lib/dayparts";
 import { SITE } from "@/lib/states";
 import type { Post, Sequence } from "@/lib/types";
-import { SkyHead } from "@/shell/Sky";
+import { PageHead } from "@/shell/PageHead";
 import { Button, Empty, Failed, Icon, Loading, PlatformMark } from "@/ui";
 import { days, posts as postsWord, READY, slot, split } from "./logic";
 import NewCampaign from "./NewCampaign";
@@ -48,9 +48,9 @@ export default function List() {
   const ready = sequences.data && posts.data && project.data;
   return (
     <>
-      <SkyHead title="Campaigns" lead="Posts that belong together, spread over several days. Such as a launch.">
+      <PageHead title="Campaigns" lead="Posts that belong together, spread over several days. Such as a launch.">
         <Button onClick={() => setMaking(true)}><Icon name="plus" size={18} />New campaign</Button>
-      </SkyHead>
+      </PageHead>
       {!ready && failed ? <Failed what="Campaigns" error={failed} retry={() => { void sequences.refetch(); void posts.refetch(); void project.refetch(); }} />
         : !ready ? <Loading />
         : !sequences.data.length ? <Empty title="No campaigns yet">Press New campaign to plan your first one. Start blank, or from a template that sets the days for you.</Empty>

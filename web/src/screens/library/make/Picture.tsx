@@ -41,7 +41,7 @@ export default function Picture() {
 
   return (
     <>
-      <LibHead tab="make">
+      <LibHead>
         {!prompt ? <Button onClick={() => (brief.trim() ? void write() : ask.current?.focus())}>Write the prompt</Button>
           : status?.ready ? <Button disabled={work.busy} onClick={() => work.run({ prompt, shape, description: brief, ok_usd: status.estimate_usd })}>Make picture for about {money(status.estimate_usd)}</Button>
           : <Button onClick={() => void copy()}><Icon name="copy" size={20} />Copy prompt</Button>}
@@ -69,7 +69,7 @@ export default function Picture() {
                 {status?.ready && <Button look="quiet" onClick={() => void copy()}>Copy prompt</Button>}
                 <Button look="quiet" onClick={() => void write()} disabled={!brief.trim()}>Write it again</Button>
               </div>
-            </> : <Button look="dark" onClick={() => void write()} disabled={!brief.trim()}>Write my prompt</Button>}
+            </> : <Button look="soft" onClick={() => void write()} disabled={!brief.trim()}>Write my prompt</Button>}
           </div>
           <section className="make-panel">
             <h2>Make it here with your own service</h2>

@@ -1,6 +1,5 @@
 /** The campaign line as plain arithmetic: order, gaps, what a move takes with it, and where a template lands. */
 import { postMs } from "@/lib/data";
-import { lay } from "@/ui/HourLine";
 import { addDays, dayDiff, localDate, localTime, wallToMs } from "@/lib/time";
 import type { Platform, Post, PostChanges } from "@/lib/types";
 import type { Template } from "./api";
@@ -97,12 +96,3 @@ export function leadWords(mine: Post[], placed: Post[], next: Post | null): stri
   const name = next && (next.title.length > 48 ? `${next.title.slice(0, 46).trimEnd()}…` : next.title);
   return `${ready} of ${mine.length} ${mine.length === 1 ? "post is" : "posts are"} ready${over}.${name ? ` Next to finish: “${name}”` : ""}`;
 }
-
-/** The hours the line covers: the posts, with a little air at both ends. */
-export function reach(stops: { ms: number }[]): [number, number] {
-  const a = stops[0]?.ms ?? 0, b = stops[stops.length - 1]?.ms ?? 0, air = Math.max(6 * 3_600_000, (b - a) * 0.06);
-  return [a - air, b + air];
-}
-
-/** Whether <HourLine> lies flat at this width. The page lays itself out by it. */
-export const liesFlat = (stops: { ms: number; platform: Platform }[], width: number) => !!lay(stops, ...reach(stops), width, true);

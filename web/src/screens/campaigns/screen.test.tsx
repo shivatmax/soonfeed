@@ -70,7 +70,8 @@ describe("Undo in a campaign", () => {
   const start = [["2099-01-02", "handed_over"], ["2099-01-04", "handed_over"]];
   it("of a shift hands the posts over again", async () => {
     const now = keeping(); show("/acorn/campaigns/1");
-    fireEvent.click(await screen.findByRole("button", { name: "Shift all…" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Campaign actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Move every post…" }));
     fireEvent.click(screen.getByRole("button", { name: "Move 2 posts", hidden: true }));
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() => expect(now()).toEqual(start));

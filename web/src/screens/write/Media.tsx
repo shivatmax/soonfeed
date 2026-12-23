@@ -55,7 +55,7 @@ export function Picker({ cover, taken, onPick, onClose, onFiles }: { cover?: boo
             );
           })}</ul>
         )}
-        {!cover && <div className="write-row end"><Button look="dark" disabled={!chosen.length} onClick={() => onPick(chosen)}>Add {chosen.length || ""}</Button></div>}
+        {!cover && <div className="write-row end"><Button look="soft" disabled={!chosen.length} onClick={() => onPick(chosen)}>Add {chosen.length || ""}</Button></div>}
       </div>
     </Sheet>
   );

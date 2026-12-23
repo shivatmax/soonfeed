@@ -12,10 +12,9 @@ import { MovePopover } from "@/screens/calendar/MovePopover";
 import { dayOf, isMovable, nextDayPlan, nudge, type Plan, upcomingTime, usualTime } from "@/screens/calendar/dropRules";
 import { focusPost, useMove } from "@/screens/calendar/useMove";
 import { Icon, PlatformMark, StateBadge } from "./index";
-import { Stamp } from "./Stamp";
 import "./PostChip.css";
 
-/** "09:30", in the project's zone: the same clock that places the post in the calendar and colours its sky. */
+/** "09:30", in the project's zone: the same clock that places the post in the calendar. */
 export function chipTime(post: Post, projectTz: string, showDay = false): string {
   const ms = postMs(post);
   if (ms === null) return post.status === "published" ? post.published_at_raw || "Date unknown" : "No time";
@@ -43,7 +42,7 @@ export function PostChip({ post, onOpen, showDay, menu, dragHandleRef, roomy }: 
   menu?: ReactNode;
   /** Gets the whole card, to make it draggable. */
   dragHandleRef?: Ref<HTMLElement>;
-  /** A wider card for lists: larger words, with the sky of its minute (or its picture) at the side. */
+  /** A wider card for lists, with its picture at the side. */
   roomy?: boolean;
 }) {
   const slug = useSlug(), go = useNavigate(), tz = useProject().data?.tz ?? post.tz;
@@ -51,7 +50,7 @@ export function PostChip({ post, onOpen, showDay, menu, dragHandleRef, roomy }: 
   const picture = chipPicture(post), when = chipTime(post, tz, showDay);
   return (
     <article ref={dragHandleRef} className={`chip-card chip-${post.state} ${roomy ? "chip-roomy" : ""}`} data-post={post.id}>
-      {roomy && <span className="chip-stamp" aria-hidden="true">{picture ? <img src={fileUrl(slug, picture.asset)} alt="" loading="lazy" draggable={false} /> : <Stamp clock={post.local_time ? chipTime(post, tz) : null} />}</span>}
+      {roomy && picture && <img className="chip-side" src={fileUrl(slug, picture.asset)} alt="" loading="lazy" draggable={false} />}
       <button type="button" className="chip-open" onClick={open} aria-label={`${SITE[post.platform]}, ${when}, ${post.title}, ${STATE_WORD[post.state]}${post.needs.length ? `. ${post.needs.join(". ")}` : ""}`}>
         <span className="chip-head"><PlatformMark platform={post.platform} size={18} /><time title={ownTime(post, tz)}>{when}</time></span>
         <span className="chip-words">{post.title}</span>

@@ -6,7 +6,7 @@ import { useNow } from "@/lib/now";
 import { SITE } from "@/lib/states";
 import { age, fmtDay, localDate } from "@/lib/time";
 import type { Platform } from "@/lib/types";
-import { SkyHead } from "@/shell/Sky";
+import { PageHead } from "@/shell/PageHead";
 import { Button, Failed, Field, Icon, IconButton, Loading, Menu, PlatformMark, Segmented, Sheet, useToast } from "@/ui";
 import { type Idea, type Source, useEngine, splitWhy, useFeeds, useIdeaActions, useIdeas, useSources, type Written } from "./api";
 import "./ideas.css";
@@ -46,7 +46,7 @@ function WriteSheet({ idea, onClose, onStart }: { idea: Idea; onClose: () => voi
         ))}
       </fieldset>
       <p className="small muted">Takes a few minutes. Each option is checked against your facts. Nothing is approved or posted.</p>
-      <Button look="dark" disabled={!on.length} onClick={() => onStart(on)}>Write</Button>
+      <Button look="soft" disabled={!on.length} onClick={() => onStart(on)}>Write</Button>
     </Sheet>
   );
 }
@@ -58,7 +58,7 @@ function EditSheet({ idea, onClose }: { idea: Idea; onClose: () => void }) {
       <form className="ideas-form" onSubmit={(e) => { e.preventDefault(); actions.edit(idea.id, { title, body }).then(onClose, toast.fail); }}>
         <Field label="Idea"><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} required /></Field>
         <Field label="Notes"><textarea className="input" rows={6} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
-        <Button look="dark" type="submit">Save</Button>
+        <Button look="soft" type="submit">Save</Button>
       </form>
     </Sheet>
   );
@@ -102,8 +102,8 @@ function IdeaItem({ idea, ready, busy, onWrite, onEdit }: { idea: Idea; ready: b
         {why && <p className="ideas-notes"><strong>Why now:</strong> {why}</p>}
       </div>
       <div className="ideas-row ideas-acts">
-        {ready && <Button look="dark" disabled={busy} onClick={onWrite}>Write 3 options</Button>}
-        <Menu label={ready ? `More for ${idea.title}` : `Write ${idea.title} yourself`} className={ready ? "btn icon plain" : "btn dark"} align={ready ? "end" : "start"}
+        {ready && <Button look="soft" disabled={busy} onClick={onWrite}>Write 3 options</Button>}
+        <Menu label={ready ? `More for ${idea.title}` : `Write ${idea.title} yourself`} className={ready ? "btn icon plain" : "btn soft"} align={ready ? "end" : "start"}
           trigger={ready ? <Icon name="more" /> : <>Write it yourself<span className="ideas-marks" aria-hidden="true">{PLATFORMS.map((p) => <PlatformMark key={p} platform={p} size={18} />)}</span></>}>
           {PLATFORMS.map((p) => <button key={p} type="button" role="menuitem" onClick={() => byHand(p)}><PlatformMark platform={p} /> Write {p === "x" ? "an" : "a"} {SITE[p]} post yourself</button>)}
           <button type="button" role="menuitem" onClick={onEdit}><Icon name="edit" size={20} /> Edit</button>
@@ -119,17 +119,19 @@ function IdeaItem({ idea, ready, busy, onWrite, onEdit }: { idea: Idea; ready: b
 function SourceCard({ s, onPost }: { s: Source; onPost: () => void }) {
   const actions = useIdeaActions(), toast = useToast(), now = useNow();
   const facts = [s.published_at && age(Date.parse(s.published_at), now, "linkedin"), s.score != null && `${s.score} ${s.kind === "github" ? "stars" : "points"}`, s.comments != null && `${s.comments} comments`].filter(Boolean);
+  // many excerpts open with the title again
+  const more = (s.excerpt.startsWith(s.title) ? s.excerpt.slice(s.title.length) : s.excerpt).trim();
   return (
     <li className="ideas-card">
-      <p className="ideas-band"><strong>{s.site}</strong><span>{facts.join(", ")}</span></p>
+      <p className="ideas-band"><strong>{s.site === "x" ? "X" : s.site}</strong><span>{facts.join(", ")}</span></p>
       <div className="ideas-idea-text">
         <h3><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></h3>
-        {s.excerpt && <p className="ideas-excerpt muted">{s.excerpt}</p>}
+        {more && <p className="ideas-excerpt muted">{more}</p>}
         {s.why && <p className="small">{s.why}</p>}
         {s.talk && s.talk !== s.url && <a className="ideas-talk small" href={s.talk} target="_blank" rel="noopener noreferrer">Read the discussion</a>}
       </div>
       <div className="ideas-row ideas-acts">
-        <Button look="dark" onClick={onPost}>Make a post</Button>
+        <Button look="soft" onClick={onPost}>Make a post</Button>
         <Button look="plain" aria-pressed={s.saved} onClick={() => actions.mark(s.id, { saved: !s.saved }).catch(toast.fail)}><Icon name={s.saved ? "check" : "star"} size={20} />{s.saved ? "Saved" : "Save"}</Button>
         <Button look="plain" onClick={() => actions.mark(s.id, { dismissed: true }).then(() => toast.say("Dismissed", { label: "Undo", run: () => actions.mark(s.id, { dismissed: false }) }), toast.fail)}>Dismiss</Button>
       </div>
@@ -211,15 +213,15 @@ export default function Ideas() {
 
   return (
     <div className="ideas-screen">
-      <SkyHead title="Ideas" lead={ready ? "Note a moment, or ask for ideas built from your facts." : "Note a moment before it slips away. Write it when you are ready."}>
+      <PageHead title="Ideas" lead={ready ? "Note a moment, or ask for ideas built from your facts." : "Note a moment before it slips away. Write it when you are ready."}>
         {ready && <Button disabled={!!suggest && isBusy(suggest)} onClick={() => run("ideas", {})}><Icon name="ideas" size={20} />Suggest ideas</Button>}
-      </SkyHead>
+      </PageHead>
 
       <form className="ideas-quick" onSubmit={quickAdd}>
         <label htmlFor="ideas-new-idea">What could you post about?</label>
         <div>
           <input id="ideas-new-idea" className="input" aria-label="New idea" placeholder="One feature or moment" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
-          <Button type="submit" look={ready ? "dark" : "main"}><Icon name="plus" size={20} />Add</Button>
+          <Button type="submit" look={ready ? "soft" : "main"}><Icon name="plus" size={20} />Add</Button>
         </div>
       </form>
       <div ref={results} className="ideas-stack">
@@ -241,7 +243,7 @@ export default function Ideas() {
       <section className="ideas-new" aria-labelledby="ideas-new-h">
         <header className="ideas-head">
           <h2 id="ideas-new-h">What's new</h2>
-          <Button look="dark" disabled={!!research && isBusy(research)} onClick={() => run("research", {})}><Icon name="search" size={20} />Look for new</Button>
+          <Button look="quiet" disabled={!!research && isBusy(research)} onClick={() => run("research", {})}><Icon name="search" size={20} />Look for new</Button>
         </header>
         <Progress job={open(research)} what="Looking" onClose={close(research)} />
         {failed.length > 0 && open(research) && (

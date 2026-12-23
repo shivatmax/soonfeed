@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { hourColour } from "@/lib/sky";
 import type { Project } from "@/lib/types";
 import { Button, Field, Icon } from "@/ui";
 import { type Changes, isZone, savedWords, useDraft, useSaveProject, words, zones } from "./save";
 
 const ZONES = zones();
-/** Ready-made project colours: one from each stretch of the day. */
-const SWATCHES = ([["Dawn pink", 6.6], ["Coral", 8.5], ["Blue", 12.5], ["Teal", 14], ["Yellow", 15.2], ["Orange", 16.7], ["Red", 17.8], ["Berry", 19], ["Purple", 20.5], ["Navy", 22]] as const).map(([name, h]) => ({ name, value: hourColour(h).toLowerCase() }));
+/** Ready-made project colours. They are saved with the project, so they are values here and not tokens. */
+const SWATCHES = [["Pink", "#e88fa8"], ["Coral", "#ee8b72"], ["Orange", "#eba351"], ["Yellow", "#e6c34a"], ["Green", "#7bb07a"], ["Teal", "#4fb3aa"], ["Blue", "#5a9fdc"], ["Purple", "#8f7fd1"], ["Berry", "#b8649f"], ["Navy", "#4a5a8f"]].map(([name, value]) => ({ name: name!, value: value! }));
 
 function Colour({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
@@ -62,7 +61,7 @@ export function ProjectForm({ project }: { project: Project }) {
           <Field label="Words never to use" hint="One per line. Posts that use them are flagged."><textarea className="input" rows={4} value={draft.never_say} onChange={(e) => patch({ never_say: e.target.value })} /></Field>
         </div>
         <div className="set-row">
-          <Button look="dark" type="submit" disabled={busy || !dirty || !zoneOk || !draft.name.trim()}>Save project</Button>
+          <Button look="soft" type="submit" disabled={busy || !dirty || !zoneOk || !draft.name.trim()}>Save project</Button>
           {note.bad ? <p className="set-bad" role="alert">{note.text}</p> : <p className="set-state" role="status">{!dirty && !busy && <Icon name="check" size={18} />}{savedWords(dirty, busy)}</p>}
         </div>
       </form>

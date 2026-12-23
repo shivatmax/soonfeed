@@ -1,21 +1,8 @@
-import { skyAt } from "@/lib/sky";
 import { applyTheme, type Theme, useTheme } from "@/lib/theme";
 import { Icon } from "@/ui";
 
-/** A tiny picture of each look: its sky, hills and ground. */
-function Tiny({ theme }: { theme: Theme }) {
-  const night = theme === "dark", s = skyAt(night ? 21 : 12, night), x = 124;
-  return (
-    <svg viewBox="0 0 180 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="180" height="96" fill={s.rings[5]} />
-      {[92, 70, 52, 36, 24].map((r, i) => <circle key={r} cx={x} cy="34" r={r} fill={s.rings[4 - i]} />)}
-      <circle cx={x} cy="34" r="13" fill={night ? "var(--moon)" : "var(--sun)"} />
-      <path d="M0 62Q40 44 90 60T180 52V96H0Z" fill={s.back} />
-      <path d="M0 72Q55 58 100 72T180 68V96H0Z" fill={s.front} />
-      <path d="M0 80Q90 74 180 80V96H0Z" fill={s.ground} />
-    </svg>
-  );
-}
+/** A tiny picture of each look: a menu, a heading and two cards. */
+const Tiny = ({ theme }: { theme: Theme }) => <span className="set-tiny" data-theme={theme} aria-hidden="true"><i /><b /><u /><u /></span>;
 
 export function Look() {
   const theme = useTheme();

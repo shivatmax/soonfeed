@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { throttle } from "./live";
-import { DAY, MIN, dayTicks, fullRange, keyTarget, neighbour, snap, stopsOf, valueText, viewOf } from "./window";
+import { DAY, MIN, dayTicks, fullRange, keyTarget, nameFits, neighbour, snap, stopsOf, valueText, viewOf } from "./window";
 
 const now = Date.parse("2026-01-08T12:00:00Z");
 
@@ -27,6 +28,13 @@ describe("window", () => {
     expect(far.end).toBeGreaterThanOrEqual(now + 40 * DAY);
     expect(viewOf(full, 500 * DAY, now, full.start)).toEqual(full);
   });
+});
+
+it("a day's name is shown only where it fits whole", () => {
+  const view = { start: 0, end: 10 * DAY };
+  expect([0, 0.05, 0.2, 5, 9.8, 9.95, 10].map((d) => nameFits(d * DAY, view, 1000))).toEqual([false, false, true, true, true, false, false]);
+  // half a name is up to 24 px: 12 inside the bar and 12 in the free space beside it, so the row must not clip
+  expect(readFileSync("src/screens/then/then.css", "utf8").match(/^\.then-days \{.*$/m)![0]).toMatch(/margin-inline: 12px(?!.*overflow)/);
 });
 
 describe("snapping and stops", () => {

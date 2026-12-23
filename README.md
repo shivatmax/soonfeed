@@ -11,13 +11,13 @@ Research, write, preview, plan a launch, then slide through time and see both fe
 
 [![CI](https://github.com/shivatmax/soonfeed/actions/workflows/ci.yml/badge.svg)](https://github.com/shivatmax/soonfeed/actions/workflows/ci.yml)
 ![Licence: MIT](https://img.shields.io/badge/licence-MIT-1b1238)
-![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-5bc8f5)
-![Runs on your computer](https://img.shields.io/badge/runs-on%20your%20computer-ffd42e)
-![No account](https://img.shields.io/badge/account-not%20needed-ff8a7a)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-2563c4)
+![Runs on your computer](https://img.shields.io/badge/runs-on%20your%20computer-2563c4)
+![No account](https://img.shields.io/badge/account-not%20needed-2563c4)
 
 [Quick start](#quick-start) · [What it does](#what-it-does) · [Use it with AI agents](#use-it-with-claude-code-codex-or-cursor) · [Questions](#questions) · [Contributing](CONTRIBUTING.md)
 
-<img src="docs/media/then.gif" width="880" alt="Sliding through time in Soonfeed: the sky goes from morning to night while the LinkedIn and X feeds fill with planned posts">
+<img src="docs/media/then.gif" width="880" alt="Sliding through the days in Soonfeed while the sky drifts from day to night and the LinkedIn and X feeds fill with planned posts">
 
 </div>
 
@@ -27,14 +27,15 @@ Most schedulers show you a grid of boxes. Soonfeed shows you **the feed itself, 
 18:00, what sits on top, and what a reader scrolls past first. You catch the two posts that say the same thing, the launch with a hole
 in the middle, and the thread that reads badly on a phone, before anyone else does.
 
-Every hour has a colour. A post at 09:00 wears a morning sky, one at 20:00 wears the night, so you can read a whole week at a glance.
+The app itself stays quiet: white cards, plain words, one main button per screen. Behind them a soft sky follows the time of day, and
+drifts from morning to night as you slide through your feed.
 
 ## What it does
 
 | | |
 |---|---|
-| **Then: your future feed** | Drag the sun to any hour and see LinkedIn and X as they will be then, with previews that follow each site's look, cut-offs and character counts. |
-| **Today** | The one thing to do next, in one sentence, with one button. |
+| **Your future feed** | Slide to any day and hour and see LinkedIn and X as they will be then, with previews that follow each site's look, cut-offs and character counts. |
+| **Today** | What needs you, the most urgent first, and what goes out in the next two days. |
 | **Calendar** | Drag posts across the hours of the week. Month and list views too, and an alarm file for your own calendar. |
 | **Campaigns** | A launch as one line of posts. Shift them all, swap two, or start from a template such as a two-week launch. |
 | **AI writing, on your terms** | Three options per idea, each with its reason. Uses your Claude Code or Codex plan, Ollama, LM Studio or any OpenAI-compatible service. Or write everything yourself. |
@@ -46,14 +47,14 @@ Every hour has a colour. A post at 09:00 wears a morning sky, one at 20:00 wears
 
 <div align="center">
 
-<img src="docs/media/today.png" width="49%" alt="Today: the next thing to do in one sentence, then the posts that need you">
-<img src="docs/media/calendar.png" width="49%" alt="Calendar: a week of posts on coloured stripes for morning, midday, late afternoon and evening">
+<img src="docs/media/today.png" width="49%" alt="Today: the posts that need you, then what goes out in the next two days">
+<img src="docs/media/calendar.png" width="49%" alt="Calendar: a week of posts by day and part of the day">
 <img src="docs/media/write.png" width="49%" alt="Write: the words, a LinkedIn preview and the time it goes out, side by side">
-<img src="docs/media/campaign.png" width="49%" alt="Campaign: a launch as one line of posts, with a preview of the chosen one">
+<img src="docs/media/campaign.png" width="49%" alt="Campaign: a launch as a list of posts in order, with a preview of the chosen one">
 
 **On your phone's screen size, your tablet's and your laptop's, light or dark**
 
-<img src="docs/media/phones.png" width="90%" alt="Four phone screens: Today at dawn, Calendar at noon, the future feed at sunset, Write at night">
+<img src="docs/media/phones.png" width="90%" alt="Four phone screens: Today, Calendar, the future feed and Write">
 
 </div>
 

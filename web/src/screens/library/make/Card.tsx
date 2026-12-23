@@ -21,7 +21,7 @@ export default function Card({ form, setForm }: { form: CardForm; setForm: (f: C
   const text = (k: string, v: string) => setForm({ ...form, text: { ...form.text, [k]: v } });
   return (
     <>
-      <LibHead tab="make"><Button type="submit" form={id} disabled={off}>Make {make}</Button></LibHead>
+      <LibHead><Button type="submit" form={id} disabled={off}>Make {make}</Button></LibHead>
       <div className="make-split">
       <div className="make-side">
         <JobState work={work} />
@@ -56,7 +56,7 @@ export default function Card({ form, setForm }: { form: CardForm; setForm: (f: C
         <div className="make-group"><span>Look</span><Segmented label="Look" value={theme} options={LOOKS} onChange={setTheme} /></div>
         <ShapeChecks label="Sizes to make" options={SIZES} value={sizes} onChange={setSizes} />
         {options.data && !options.data.browser && <p className="make-bad" role="alert">No Chrome or Chromium was found on this computer. Install one to draw cards.</p>}
-        <Button type="submit" look="dark" disabled={off}>Make this {make}</Button>
+        <Button type="submit" look="soft" disabled={off}>Make this {make}</Button>
       </form>
       </div>
       <Results ids={made} />

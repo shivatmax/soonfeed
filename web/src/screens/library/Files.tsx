@@ -43,10 +43,10 @@ export default function Files() {
     return () => all.forEach(([n, f]) => window.removeEventListener(n, f));
   }, [add]);
 
-  const addButton = (look: "main" | "dark") => <Button look={look} onClick={() => input.current?.click()}><Icon name="plus" size={20} />Add files</Button>;
+  const addButton = (look: "main" | "soft") => <Button look={look} onClick={() => input.current?.click()}><Icon name="plus" size={20} />Add files</Button>;
   return (
     <div className="lib-files">
-      <LibHead tab="files">{addButton("main")}</LibHead>
+      <LibHead>{addButton("main")}</LibHead>
       <div className="lib-bar">
         <input className="input lib-search" type="search" aria-label="Search files" placeholder="Search files" value={q} onChange={(e) => set("q", e.target.value)} />
         <Segmented label="Kind of file" value={kind} options={KINDS} onChange={(v) => set("kind", v)} />
@@ -71,7 +71,7 @@ export default function Files() {
         : !assets ? <Loading />
         : assets.length === 0 ? (q || kind
           ? <Empty title="Nothing matches" action={<Button look="quiet" onClick={() => setParams({}, { replace: true })}>Clear search</Button>}>Try fewer words or another kind.</Empty>
-          : <Empty title="No files yet" action={addButton("dark")}>Drop pictures, videos or PDFs anywhere on this page. They are copied into the project folder.</Empty>)
+          : <Empty title="No files yet" action={addButton("soft")}>Drop pictures, videos or PDFs anywhere on this page. They are copied into the project folder.</Empty>)
         : <Grid assets={assets} open={(id) => set("file", String(id), false)} />}
       {!!assets?.length && <p className="lib-hint">You can also drag files anywhere onto this page.</p>}
       {assets && assets.length >= 300 && <p className="small muted">Showing the newest 300. Search to find older ones.</p>}
@@ -84,7 +84,7 @@ export default function Files() {
 
 function Grid({ assets, open }: { assets: Asset[]; open: (id: number) => void }) {
   const box = useRef<HTMLDivElement>(null), [width, setWidth] = useState(0), [at, setAt] = useState(0);
-  const phone = useMedia("(max-width: 699px)"), wide = useMedia("(min-width: 1100px)");
+  const phone = useMedia("(max-width: 699px)"), wide = useMedia("(min-width: 1280px)");
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;

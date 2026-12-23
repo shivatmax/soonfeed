@@ -1,12 +1,11 @@
 import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { createContext, type CSSProperties, type ReactNode, useContext, useEffect, useRef, useState } from "react";
-import { hourColour } from "@/lib/sky";
 import { SITE, STATE_WORD } from "@/lib/states";
 import { fmtDay } from "@/lib/time";
 import type { Post } from "@/lib/types";
 import { Icon, PlatformMark } from "@/ui";
 import { chipTime, PostChip } from "@/ui/PostChip";
-import { type Ctx, type Plan, planDrop, postHour, type Target } from "./dropRules";
+import { type Ctx, type Plan, planDrop, type Target } from "./dropRules";
 
 export const Drag = createContext<{ post: Post | null; over: string | null; copy: boolean; ctx: Ctx }>({ post: null, over: null, copy: false, ctx: { projectTz: "UTC", now: 0 } });
 
@@ -36,14 +35,13 @@ export function Card({ post, hints, roomy }: { post: Post; hints?: string[]; roo
   );
 }
 
-/** The month's small bar: the colour of its hour, then the time and the first words. */
+/** A post in the month: its site, its time and its first words. */
 export function Mini({ post, tz, onOpen }: { post: Post; tz: string; onOpen: () => void }) {
   const { ref, dragging } = useDraggable(post);
   return (
     <li className={dragging ? "cal-lifted" : ""}>
       <article ref={ref} className={`chip-card chip-${post.state} cal-mini`} data-post={post.id}>
         <button type="button" className="chip-open" onClick={onOpen} aria-label={`${SITE[post.platform]}, ${chipTime(post, tz)}, ${post.title}, ${STATE_WORD[post.state]}`}>
-          <span className="cal-bar" style={{ background: hourColour(postHour(post, tz)) }} />
           <PlatformMark platform={post.platform} size={14} /><time>{chipTime(post, tz)}</time>
           <span className="cal-mini-words">{post.title}</span>
         </button>

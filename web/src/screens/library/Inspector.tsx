@@ -66,7 +66,7 @@ export function Inspector({ asset, onClose }: { asset: Asset; onClose: () => voi
           <Field label="Description" hint="What this is, so you and your agent can find it."><textarea className="input" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
           <Field label="Alt text" hint="What someone who can't see it needs to know."><textarea className="input" rows={2} maxLength={1000} value={alt} onChange={(e) => setAlt(e.target.value)} /></Field>
           <Field label="Tags" hint="Separate with commas."><input className="input" value={tags} onChange={(e) => setTags(e.target.value)} /></Field>
-          {dirty && <Button type="submit" look="dark" disabled={busy}>Save changes</Button>}
+          {dirty && <Button type="submit" look="soft" disabled={busy}>Save changes</Button>}
         </form>
         <dl>
           {asset.prompt && <><dt>Prompt</dt><dd>{asset.prompt}</dd></>}

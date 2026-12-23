@@ -1,4 +1,4 @@
-/** Write: the words, how they look in the feed, and when they go out. The next step is in the sky (in a bar on a phone). */
+/** Write: the words, how they look in the feed, and when they go out. The next step is at the top (in a bar on a phone). */
 import { useQueryClient } from "@tanstack/react-query";
 import { type ComponentType, type CSSProperties, type KeyboardEvent, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "react-router";
@@ -8,12 +8,11 @@ import { useMedia } from "@/lib/media";
 import { useNow } from "@/lib/now";
 import { isField } from "@/lib/shortcuts";
 import { SITE } from "@/lib/states";
-import { partOf, hourOf } from "@/lib/sky";
 import { useTheme } from "@/lib/theme";
 import { zoneCity } from "@/lib/time";
 import type { Asset, Finding, Post, Project } from "@/lib/types";
 import { FeedPost } from "@/previews";
-import { SkyHead, sunBurst } from "@/shell/Sky";
+import { PageHead } from "@/shell/PageHead";
 import { Button, copyText, Empty, Failed, Icon, Loading, Menu, PlatformMark, Segmented, Sheet, StateBadge, useToast } from "@/ui";
 import { fitMedia, MEDIA_MAX, Picker, ref, toMedia } from "./Media";
 import { blank, type DPart, insertAt, mergeUp, move, removeAt, replaceFirstLine, smartSplit, splitAt } from "./ops";
@@ -36,7 +35,7 @@ export default function Write() {
   const loading = posts.isPending || project.isPending, failed = posts.error ?? project.error;
   return (
     <div className="write">
-      <SkyHead title={loading ? "Opening the post" : failed ? "Write" : "Post not found"} className="write-sky" />
+      <PageHead title={loading ? "Opening the post" : failed ? "Write" : "Post not found"} className="write-head" />
       {loading ? <Loading rows={4} /> : failed ? <Failed what="This post" error={failed} retry={() => { void posts.refetch(); void project.refetch(); }} />
         : <Empty title="This post isn't here" action={<Link className="btn" to={`/${slug}/calendar`}>Open the calendar</Link>}>It may have been deleted.</Empty>}
     </div>
@@ -99,7 +98,7 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
   const wordsOff = readOnly && store.wrote(post); // it went out while someone was writing
   const phone = useMedia("(max-width: 699px)"), keyboard = useKeyboard(), appTheme = useTheme();
   const [pane, setPane] = useState<"write" | "preview">("write");
-  const [device, setDevice] = useState<"desktop" | "phone">(() => (window.matchMedia?.("(max-width: 1099px)").matches ? "phone" : "desktop"));
+  const [device, setDevice] = useState<"desktop" | "phone">(() => (window.matchMedia?.("(max-width: 1279px)").matches ? "phone" : "desktop"));
   const [theme, setTheme] = useState<"light" | "dark">(appTheme);
   const [picker, setPicker] = useState<{ k: string; cover?: number } | null>(null);
   const [sheet, setSheet] = useState<"why" | "compare" | "other" | null>(null);
@@ -191,7 +190,7 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
   };
   const blocked = approveBlock(post, s);
   const canApprove = post.status === "draft" || post.status === "idea";
-  const approve = () => { if (canApprove && !blocked && !busy) void run(async () => { await actions.approve(post.id); sunBurst(); }, "Approved. Nothing is posted until you do it."); };
+  const approve = () => { if (canApprove && !blocked && !busy) void run(() => actions.approve(post.id), "Approved. Nothing is posted until you do it."); };
   const use = (id: number) => void run(async () => { await actions.pick(id); setSheet(null); go(`/${slug}/write/${id}`); }, "That one is the draft now.");
   const remove = () => void run(async () => {
     store.drop();
@@ -236,7 +235,7 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
   const toTime = () => { setPane("write"); requestAnimationFrame(() => { dayInput.current?.scrollIntoView?.({ block: "center" }); dayInput.current?.focus(); }); };
   const approved = post.status === "approved" || post.status === "handed_over";
 
-  // the one next step, in the sky (or in the bar on a phone)
+  // the one next step, at the top (or in the bar on a phone)
   const act = canApprove ? (
     <>
       {post.state === "missed" ? <Button onClick={toTime}>Pick a new time</Button>
@@ -248,31 +247,29 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
     : ms !== null && <Button onClick={() => feedAt(ms + 60_000)}>See it in the feed</Button>;
 
   const list = ticks(post, draft.parts), whole = found.filter((x) => x.i < 0).map((x) => x.f), marked = found.filter((x) => x.i >= 0);
-  const stripe = clock ? `var(--part-${partOf(hourOf(clock)).id})` : "var(--plan)";
 
   return (
-    <div className="write" data-pane={pane} onKeyDown={keydown} style={{ "--write-stripe": stripe } as CSSProperties}>
-      <SkyHead className="write-sky" title={<span title={title}>{title}</span>}
-        at={ms === null ? null : { ms, tz: post.tz, onSun: () => feedAt(ms), sunLabel: `${readOnly ? "Went out" : "Goes out"} at ${clock}. See your feed then` }}
+    <div className="write" data-pane={pane} onKeyDown={keydown}>
+      <PageHead className="write-head" title={<span title={title}>{title}</span>}
+        back={{ to: `/${slug}/calendar`, label: "Calendar" }}
         lead={<span className="write-lead"><PlatformMark platform={platform} size={22} /><span>{SITE[platform]}, {when}</span><StateBadge state={post.state} /></span>}>
         {!phone && act}
-      </SkyHead>
+      </PageHead>
 
       <div className="write-tools">
-        <Link className="btn quiet write-back" to={`/${slug}/calendar`} aria-label="Back to calendar" title="Back to calendar"><Icon name="back" size={18} /><span>Back</span></Link>
         {options.length > 1 && (
           <nav className="write-options" aria-label="Options">
             {options.map((o, i) => <Link key={o.id} to={`/${slug}/write/${o.id}`} aria-current={o.id === post.id ? "page" : undefined}>{LETTERS[i]}{o.why.recommended && <span className="small"> Recommended</span>}</Link>)}
             <Button look="plain" onClick={() => setSheet("compare")}>Compare</Button>
-            {(post.status === "idea" || post.status === "skipped") && <Button look="dark" disabled={busy} onClick={() => use(post.id)}>Use this one</Button>}
+            {(post.status === "idea" || post.status === "skipped") && <Button look="soft" disabled={busy} onClick={() => use(post.id)}>Use this one</Button>}
           </nav>
         )}
         <div className="write-tools-end">
           <span className={`write-saved small ${s.status}`} role="status">{savedWord}</span>
           {!readOnly && (
             <>
-              <Button look="plain" className="write-hist" aria-label="Undo" disabled={!s.canUndo} onClick={store.undo}><Icon name="undo" size={18} /><span>Undo</span></Button>
-              <Button look="plain" className="write-hist write-redo" aria-label="Redo" disabled={!s.canRedo} onClick={store.redo}><Icon name="undo" size={18} /><span>Redo</span></Button>
+              <Button look="plain" className="icon" aria-label="Undo" title="Undo" disabled={!s.canUndo} onClick={store.undo}><Icon name="undo" size={20} /></Button>
+              <Button look="plain" className="icon write-redo" aria-label="Redo" title="Redo" disabled={!s.canRedo} onClick={store.redo}><Icon name="undo" size={20} /></Button>
             </>
           )}
           <Button look="quiet" onClick={() => setSheet("why")}>Why</Button>
@@ -290,12 +287,12 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
       {s.status === "conflict" && (
         wordsOff ? (
           <div className="write-banner bad" role="alert"><span>This post went out while you were writing. The words below are yours and are not what was posted.</span>
-            <Button look="dark" onClick={async () => { if (await copyText([...draft.parts.map((p) => p.text), ...draft.hooks.filter((h) => h.trim() && !post.hooks.includes(h))].join("\n\n"))) toast.say("Your words are copied"); else toast.fail(new Error("Your words could not be copied. Select them below and copy them by hand.")); }}>Copy my words</Button>
+            <Button look="soft" onClick={async () => { if (await copyText([...draft.parts.map((p) => p.text), ...draft.hooks.filter((h) => h.trim() && !post.hooks.includes(h))].join("\n\n"))) toast.say("Your words are copied"); else toast.fail(new Error("Your words could not be copied. Select them below and copy them by hand.")); }}>Copy my words</Button>
             <Button look="quiet" onClick={() => void store.takePosted()}>Use the posted words</Button>
           </div>
         ) : (
           <div className="write-banner bad" role="alert"><span>This post was changed somewhere else. Your words are still here and nothing was overwritten.</span>
-            <Button look="dark" onClick={() => void store.keepMine()}>Keep mine</Button><Button look="quiet" onClick={() => setSheet("other")}>See the other version</Button>
+            <Button look="soft" onClick={() => void store.keepMine()}>Keep mine</Button><Button look="quiet" onClick={() => setSheet("other")}>See the other version</Button>
           </div>
         )
       )}
@@ -342,6 +339,7 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
 
         <div className="write-side">
           <GoesOut post={post} ms={ms} readOnly={readOnly} actions={actions} dayInput={dayInput}>
+            {ms !== null && !readOnly && <Button look="plain" onClick={() => feedAt(ms + 60_000)}><Icon name="then" size={20} />See it in your feed</Button>}
             {approved && (
               <>
                 <Button look="quiet" disabled={busy} onClick={() => void run(() => actions.unapprove(post.id), "Back to draft")}>Undo approval</Button>
@@ -375,7 +373,7 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
             <OtherDetails other={s.other} mine={draft} />
             <p className="small muted">Keep mine keeps what you changed and takes the rest from this version.</p>
             <div className="write-row">
-              <Button look="dark" onClick={() => { setSheet(null); void store.keepMine(); }}>Keep mine</Button>
+              <Button look="soft" onClick={() => { setSheet(null); void store.keepMine(); }}>Keep mine</Button>
               <Button look="quiet" onClick={() => { setSheet(null); store.useTheirs(); toast.say("Using the other version", { label: "Undo", run: store.undo }); }}>Use the other version</Button>
             </div>
           </div>
@@ -385,7 +383,7 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
         <Sheet title="Leave without saving?" onClose={() => blocker.reset()}>
           <div className="write-why">
             <p>Your latest words aren't on the server. They stay in this browser and come back when you open this post again.</p>
-            <div className="write-row"><Button look="dark" onClick={() => blocker.reset()}>Stay</Button><Button look="quiet" onClick={() => blocker.proceed()}>Leave</Button></div>
+            <div className="write-row"><Button look="soft" onClick={() => blocker.reset()}>Stay</Button><Button look="quiet" onClick={() => blocker.proceed()}>Leave</Button></div>
           </div>
         </Sheet>
       )}

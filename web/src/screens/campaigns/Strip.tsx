@@ -1,5 +1,4 @@
-/** A campaign's shape at a glance: one column per day, one block per post in the colour of its hour. */
-import { hourColour } from "@/lib/sky";
+/** A campaign's shape at a glance: one column per day, the posts of that day as marks. */
 import { fmtWeekday } from "@/lib/time";
 import type { Platform } from "@/lib/types";
 import { Icon, PlatformMark } from "@/ui";
@@ -19,7 +18,7 @@ export function Strip({ blocks, label, date }: { blocks: Block[]; label: string;
           <span key={day} className="camp-col-day">
             <span className="camp-blocks">
               {there.slice(0, 3).map((b, i) => (
-                <i key={i} className="camp-block" style={{ background: hourColour(b.hour) }}>
+                <i key={i} className="camp-block">
                   <PlatformMark platform={b.platform} size={date ? 20 : 14} />
                   {date && b.mark && <span className={`camp-tag ${b.mark}`}><Icon name={b.mark === "ready" ? "check" : "you"} size={13} /></span>}
                 </i>
@@ -27,7 +26,7 @@ export function Strip({ blocks, label, date }: { blocks: Block[]; label: string;
               {there.length > 3 && <b className="camp-over-n">+{there.length - 3}</b>}
               {!there.length && <i className="camp-rest" />}
             </span>
-            {date && <span className="camp-date">{fmtWeekday(date(day))} <time>{Number(date(day).slice(8))}</time></span>}
+            {date && <span className="camp-date"><span>{fmtWeekday(date(day)).slice(0, 1)}<span className="camp-wd">{fmtWeekday(date(day)).slice(1)}</span></span> <time>{Number(date(day).slice(8))}</time></span>}
           </span>
         );
       })}

@@ -1,9 +1,7 @@
-import { hourColour } from "@/lib/sky";
 import { fmtDay, fmtDayLong, fmtWeekday } from "@/lib/time";
 import type { Post } from "@/lib/types";
 import { daysMap, monthDays } from "./build";
 import { DropCell, Mini } from "./Card";
-import { postHour } from "./dropRules";
 
 export function Month({ anchor, posts, tz, today, phone, openDay, openPost }: {
   anchor: string; posts: Post[]; tz: string; today: string; phone: boolean; openDay: (day: string) => void; openPost: (p: Post) => void;
@@ -19,7 +17,7 @@ export function Month({ anchor, posts, tz, today, phone, openDay, openPost }: {
         if (phone) return (
           <button type="button" key={d} className={cls} onClick={() => openDay(d)} aria-label={label}>
             <span className="cal-num">{n}</span>
-            <span className="cal-bars" aria-hidden="true">{list.slice(0, 4).map((p) => <span key={p.id} className="cal-bar" style={{ background: hourColour(postHour(p, tz)) }} />)}</span>
+            <span className="cal-bars" aria-hidden="true">{list.slice(0, 4).map((p) => <span key={p.id} className="cal-bar" />)}</span>
           </button>
         );
         return (

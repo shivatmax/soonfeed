@@ -22,3 +22,11 @@ def test_every_typeface_comes_with_its_licence_and_copyright():
     fonts = [n.split("/")[1].replace("-", " ").title() for n in needs if n.startswith("@fontsource")]
     assert fonts and not [f for f in fonts if not re.search(rf"^Copyright 20.* The {f} Project Authors", text, re.MULTILINE)]
     assert "LICENSES/OFL-1.1.txt" in (ROOT / "NOTICE").read_text(encoding="utf-8")
+
+
+def test_cards_and_videos_find_their_typefaces_in_the_built_app():
+    page = (ROOT / "soonfeed" / "video" / "page.py").read_text(encoding="utf-8")
+    start = (ROOT / "web" / "src" / "main.tsx").read_text(encoding="utf-8")
+    needs = json.loads((ROOT / "web" / "package.json").read_text(encoding="utf-8"))["dependencies"]
+    fonts = re.findall(r'"(@fontsource-variable/[\w-]+)"', page)
+    assert fonts and not [f for f in fonts if f not in needs or f'import "{f}";' not in start]

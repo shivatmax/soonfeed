@@ -14,14 +14,13 @@ import { readMemory, useSaver, writeMemory } from "./memoryStore";
 export default function Memory() {
   const slug = useSlug(), files = useMemoryFiles(), project = useProject(), phone = useMedia("(max-width: 699px)");
   const [params] = useSearchParams(), [adding, setAdding] = useState(false);
-  if (files.error) return <><LibHead tab="memory" /><Failed what="The memory files" error={files.error} retry={() => files.refetch()} /></>;
-  if (!files.data) return <><LibHead tab="memory" /><Loading /></>;
+  if (files.error) return <Failed what="The memory files" error={files.error} retry={() => files.refetch()} />;
+  if (!files.data) return <Loading />;
   const all = listed(files.data), asked = params.get("file");
   const current = all.find((f) => f.name === asked) ?? (phone ? undefined : all[0]);
   const to = (name: string) => `/${slug}/library/memory?file=${encodeURIComponent(name)}`;
   return (
     <div className="lib-memory">
-      {!current && <LibHead tab="memory" />}
       {!(phone && current) && (
         <nav className="lib-mlist" aria-label="Memory files">
           {GROUPS.map((group) => {
@@ -60,7 +59,7 @@ function Editor({ file, back }: { file: MemoryFile; back: string }) {
   const word = { saved: "Saved", dirty: "Not saved yet", saving: "Saving", conflict: "Changed on disk", error: "Not saved" }[state.status];
   return (
     <section className="lib-editor" aria-label={title}>
-      <LibHead tab="memory">
+      <LibHead>
         {view === "read" ? <Button onClick={() => setView("edit")}><Icon name="edit" size={20} />Edit {title.toLowerCase()}</Button>
           : state.status === "saved" ? <Button onClick={() => setView("read")}><Icon name="check" size={20} />Done</Button>
           : <Button onClick={() => void saver.flush()}><Icon name="check" size={20} />Save</Button>}
@@ -75,7 +74,7 @@ function Editor({ file, back }: { file: MemoryFile; back: string }) {
         <div className="lib-conflict" role="alert">
           <p><strong><Icon name="bang" size={18} />This file changed on disk while you were editing.</strong> Nothing has been written over. Choose which to keep.</p>
           <details><summary>Show the version on disk</summary><pre>{state.disk || "(empty)"}</pre></details>
-          <div><Button look="dark" onClick={() => void saver.keepMine()}>Keep mine</Button><Button look="quiet" onClick={saver.takeDisk}>Use the one on disk</Button></div>
+          <div><Button look="soft" onClick={() => void saver.keepMine()}>Keep mine</Button><Button look="quiet" onClick={saver.takeDisk}>Use the one on disk</Button></div>
         </div>
       )}
       {state.status === "error" && <div className="lib-conflict" role="alert"><p>{state.error} Your words are still here.</p><div><Button look="quiet" onClick={() => void saver.flush()}>Try again</Button></div></div>}
@@ -112,7 +111,7 @@ function AddGold({ taken, onClose }: { taken: string[]; onClose: () => void }) {
         <Field label="The post" hint="Paste one you are proud of. It is studied for voice, never for facts."><textarea className="input" rows={10} required value={text} onChange={(e) => setText(e.target.value)} /></Field>
         <Field label="Short name" hint="Optional. Becomes the file name."><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         {problem && <p className="lib-bad" role="alert">{problem}</p>}
-        <Button type="submit" look="dark" disabled={busy || !text.trim()}>Add post</Button>
+        <Button type="submit" look="soft" disabled={busy || !text.trim()}>Add post</Button>
       </form>
     </Sheet>
   );
