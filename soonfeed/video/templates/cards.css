@@ -1,0 +1,12 @@
+/* cards only: the screenshot stage, its frames and the enlarged detail */
+.stage { padding: 44px; border-radius: 40px; background: color-mix(in oklab, var(--accent) 13%, var(--bg)); }
+.t-color .stage { background: color-mix(in oklab, #ffffff 16%, var(--accent)); }
+.s-1x1 .shots.two { flex-direction: column; }
+.shots.two.tall, .s-16x9 .shots.two { flex-direction: row; }
+.frame.phone { padding: 20px; border-radius: 56px; background: #10131a; }
+.frame.phone img { border-radius: 36px; }
+.frame .pic { display: inline-block; position: relative; overflow: hidden; }
+/* the outline sits around the part, never over it */
+.frame .pic i { position: absolute; outline: 6px solid var(--mark); outline-offset: 2px; border-radius: 4px; }
+.shot.zoom .frame { box-shadow: 0 0 0 7px var(--mark), 0 40px 70px -34px rgb(10 14 24 / .5); }
+.foot-end { display: flex; align-items: center; gap: 32px; }

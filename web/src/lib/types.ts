@@ -10,7 +10,7 @@ export interface Media { asset_id: number; alt_text: string; poster_asset_id: nu
 export interface Part { id?: number; role: Role; text: string; delay_min: number; media: Media[] }
 /** What the server accepts for a part; extra fields on media are ignored there. */
 export type PartInput = Pick<Part, "role" | "text" | "delay_min"> & { media: Pick<Media, "asset_id" | "alt_text" | "poster_asset_id">[] };
-export interface Finding { rule: string; severity: "hard" | "soft"; message: string; quote: string; part: number | null }
+export interface Finding { rule: string; severity: "hard" | "soft"; message: string; quote: string; part: number | null; post?: number }
 export interface Reference { kind?: string; platform?: string; who: string; hook?: string; numbers?: string; url?: string; why?: string }
 export interface Why { angle?: string; reasons?: string[]; tests?: string; refs?: Reference[]; recommended?: boolean }
 

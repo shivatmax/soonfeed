@@ -3,12 +3,13 @@
 ## Concept
 
 **A quiet desk by a window.** Someone who opens Soonfeed for the first time should know where they are, what needs them, and where to
-press, without learning anything first. The posts are the interesting part, so the app around them stays plain. Outside the window is a
-soft sky that follows the time of day, because time is what Soonfeed is about.
+press, without learning anything first. Outside the window is a soft sky that follows the time of day, because time is what Soonfeed is
+about. On the desk are things with a little character: a tear-off calendar, a phone, a browser window.
 
 Five rules decide everything else:
-1. **White cards on one soft sky.** The sky is the only picture. It is pale, it moves slowly, and every word on it stays easy to read.
-2. **Colour says something or it is not there.** Blue: press this, you are here, planned. Amber: needs you. Green: done. Red: a problem.
+1. **White cards on one soft sky.** It has a few hills, some pines and a moon with craters; nothing on it is busy. It is pale, it moves slowly, and every word on it stays easy to read.
+2. **Colour says something or it is not there.** Blue: press this, planned. Amber: needs you. Green: done. Red: a problem. The five
+   colours of the day say what time a post goes out, and give each place in the menu its own icon.
 3. **One filled button per screen.** It is the next thing to do. Everything else is outlined, tinted or plain words.
 4. **Every place has its name at the top**, the same word as in the menu, one line about it, and its main button at the right.
 5. **Say it once.** If a row says it, the heading does not. Extra actions live in the `⋯` menu.
@@ -35,7 +36,9 @@ project colours, the sky (`web/src/lib/sky.ts`, `web/src/shell/backdrop.css`) an
 | `--accent` / `--on-accent` | `#2563C4` / `#FFFFFF` | `#82B1FF` / `#0F1826` | the main button, a switch that is on, focus |
 | `--accent-bg` / `--accent-ink` | `#E8F0FC` / `#1C4F9F` | `#22314A` / `#B1CFFF` | the open place, soft buttons, planned |
 | `--good`, `--warn`, `--bad`, each with `-bg` | green, amber, red | same, lighter | posted and passed, needs you, missed and errors |
-| `--part-…` | five soft colours | same, deeper | the dot beside a part of the day in the calendar, and at 11% the colour of its row |
+| `--part-…` | five soft colours | same, deeper | the dot beside a part of the day in the calendar, at 11% the colour of its row, at 46% the strip of a calendar leaf, and the icons of the menu |
+| `--moss` | `#7FBA8D` | `#5F9A70` | the sixth menu icon, and the hills in an empty place |
+| `--ctl` | 44px | | the height of anything you press; 36px where the pointer is a mouse |
 
 ### The sky
 `web/src/lib/sky.ts` has eight hours with five colours each (top, middle, horizon, two hills), light and dark, and mixes the hours between.
@@ -51,16 +54,19 @@ every outline that matters (3:1).
 `Missed` "!", red · `Set aside` line, grey. "Planned" is deliberate: nothing publishes by itself.
 
 ### Type
-One typeface, Atkinson Hyperlegible Next, made for easy reading; its Mono for file names and commands. Self-hosted, so it works offline.
-Page title 30/38 (26/32 on a phone), section 20/26, card title 16/22, all at 650. Body 16/24. Small 14/20. 13px only for badges, counts and
+Two typefaces. Bricolage Grotesque for what you see first: page titles, section names, the project's name, days and clock times on their
+own. Atkinson Hyperlegible Next, made for easy reading, for everything else; its Mono for file names and commands. Self-hosted, so they
+work offline. Page title 36/42 (29/34 on a phone), section 21/26, both at 700; card title 16/22 at 650. Body 16/24. Small 14/20. 13px only for badges, counts and
 the bar. Sentence case everywhere. Previews use the platform's own fonts, not these. Cards
-and videos keep Bricolage Grotesque for their big words (`soonfeed/video/page.py`), so it ships too.
+and videos use Bricolage Grotesque for their big words too (`soonfeed/video/page.py`).
 
 ### Space and shape
 - Space: 4, 8, 12, 16, 24, 32, 48, 72. Page padding `--pad`: 16 phone, 24 tablet, 40 desktop. Content is at most 1240 wide.
 - Radius: 8 fields and pictures · 10 buttons · 12 cards · 16 sheets · round for badges.
-- Flat. A shadow (`--lift`) only on things that float: a dragged post, a menu, a sheet, a toast.
-- Buttons: `main` filled, `soft` tinted, `quiet` outlined, `plain` words only, `danger`.
+- Cards have a thin shadow (`--card`). `--lift` is only for things that float: a dragged post, a menu, a sheet, a toast.
+- Buttons: `main` filled, `soft` tinted, `quiet` outlined, `plain` words only, `danger`. Filled and outlined ones have a lower edge and
+  go down 1px when pressed.
+- Sizes: `--ctl`, so 44px for a thumb and 36px for a mouse. Never a fixed height.
 - Breakpoints: under 700 phone, 700 to 1279 tablet, 1280 and up desktop.
 
 ## The menu
@@ -89,27 +95,35 @@ The amber count on Today is how many posts need you.
 ## Screens
 
 ### Today
-What needs you, then the next two days, then three small things at the side: a place for an idea, running jobs, and one post whose
+Each post has a leaf of a tear-off calendar at its side: weekday, day and month, with the strip in the colour of the part of the day; one
+without a day is a dashed outline. What needs you, then the next two days, then three small things at the side: a place for an idea, running jobs, and one post whose
 numbers are due. The first thing to do has the filled button. When a post is due within a day, the line under the title says so and its
 button is at the top. A failed load says what failed and offers "Try again"; it never shows as empty.
 
 ### Calendar
 Views: **Week**, **Month**, **List**. The week is one white sheet: days across, parts of the day down, each with a name and a dot. A part
-without posts stays thin. Each row has a breath of its hour's colour. Past time is grey. Unscheduled posts sit above it, or below when there are none. On a tablet days run
+without posts stays thin. Each row has a breath of its hour's colour. Past time is grey and hatched. Unscheduled posts sit above it, or below when there are none. On a tablet days run
 down. On a phone there is a strip of seven days, then that day.
 
 Dragging changes day and time, never platform. The cell under the pointer says where the post will land; past time refuses. A drop keeps
 the clock time and shows a toast with Undo. Everything a drag can do is also in the post's `⋯` menu.
 
 ### Feed (address `/then`)
-Both feeds as they will be at the moment you pick. A plain line of days with a mark for each post and a handle to slide; buttons for the
+Both feeds as they will be at the moment you pick, in their place: **Phone** shows two phones side by side, **Desktop** one browser window
+at full width with LinkedIn or X in it. The note above each post is ours and says when it goes out. A plain line of days with a mark for each post and a handle to slide; buttons for the
 previous and next post; a date and time field; "Back to now". Newest first, ages counted from that moment. Drafts only when "Include
 drafts" is on, marked outside the post. The address keeps the time. On a phone the line is fixed above the bar, with Earlier and Next
 beside it. Read only, and it says that nothing here posts.
 
 ### Write
-Words on the left, the preview in the middle, at the right when it goes out and what the checks say. Options A, B and C are buttons in one
+Two columns: at the left your words, then when it goes out, then what the checks say; at the right the post in a phone or on a computer.
+What the post still needs stands under its title. Options A, B and C are buttons in one
 row; "Why" is a drawer. On a phone "Words" and "How it looks" are two tabs, with the time and main button fixed at the bottom.
+
+**A phone and a computer are different places** (`web/src/previews/Frame.tsx`). A phone has its own clock, set to the time the post goes
+out, the app's bars and the post edge to edge. A computer has a browser window, the site's page and its side columns. With less room the
+sides go first; then the page is drawn smaller, and our own notes in it keep their size. The page around the posts is our own simple
+drawing, hidden from screen readers, with grey bars where other people's words would be. The choice is the same in Write and Feed.
 
 **Previews are foreign to the app.** They keep LinkedIn and X colours, system font, shapes and link blue, in the platform's own light or
 dark. No app token or font inside. No invented likes, views or follower counts. Where the text folds is approximate, and it says so.
@@ -140,7 +154,9 @@ three numbered steps that say how Soonfeed works.
 | Editor field | over the limit, saving, saved | label and a counter joined by `aria-describedby` |
 | Sheet | | native `<dialog>` |
 | Toast | with Undo; errors stay | `role=status` |
-| Empty, loading, failed | | says why and what to do next |
+| Calendar leaf | with a day, without | decoration; the words beside it say the same |
+| Device frame | phone, computer; 0, 1 or 2 sides | `role=group`, "LinkedIn on a phone"; nothing in it but the posts can be reached |
+| Empty, loading, failed | | says why and what to do next; an empty place has the hills in its corner |
 
 Drag and drop: Pragmatic drag and drop (Apache-2.0). Fonts: SIL OFL, licence in `LICENSES/OFL-1.1.txt`. Mixpost and Postiz (AGPL-3.0) were
 read for ideas only; no code was copied.
@@ -148,7 +164,8 @@ read for ideas only; no code was copied.
 ## Motion
 
 Press 100 ms, menus 140 ms, sheets and a dropped post 220 ms, all `cubic-bezier(.22,1,.36,1)`. A post arriving in the feed slides 8px in
-300 ms. Only `transform` and `opacity` move. The sky changes colour over 1.4 seconds, 0.45 while
+300 ms. A calendar leaf and a menu icon tilt a few degrees under
+the pointer. Only `transform`, `rotate`, `translate` and `opacity` move. The sky changes colour over 1.4 seconds, 0.45 while
 you slide in Feed, and is still the rest of the time. No loops, no pulsing, no hover scaling, no fades on page load. With `prefers-reduced-motion`
 nothing moves.
 
@@ -171,7 +188,7 @@ Single letters are off while you type.
 
 ## Accessibility
 
-WCAG 2.2 AA. Text 4.5:1, outlines of fields and focus 3:1, both themes. Anything you press is at least 44px high. Every drag has a menu
+WCAG 2.2 AA. Text 4.5:1, outlines of fields and focus 3:1, both themes. Anything you press is at least 44px high for a thumb, 36px for a mouse. Every drag has a menu
 path, and every move is announced. Focus is a 2px blue ring. State is never colour alone. No sideways page scroll from 320px up. Back and
 shared links keep the view, week, platform and time.
 
@@ -182,7 +199,7 @@ Plain verbs: "Approve", "Move to Thursday", "Paste the link". Numbers only from 
 
 ## Don't
 
-A second filled button; a coloured panel or band; strong colour behind words; another picture as decoration; a sky that moves by itself; a title that is a sentence on
+A second filled button; a preview without its phone or browser where the size matters; a coloured panel or band; strong colour behind words; a picture as decoration beyond the sky, the leaf and the hills of an empty place; a sky that moves by itself; a title that is a sentence on
 a menu screen; rows of statistics; tracked capitals; app colours inside previews.
 
 ## Unverified

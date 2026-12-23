@@ -1,14 +1,17 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useProject, usePostActions, useSlug } from "@/lib/data";
 import { isBusy, type Job, useCancelJob, useJobDone, useJobs, useStartJob } from "@/lib/jobs";
+import { useKept } from "@/lib/kept";
 import { useNow } from "@/lib/now";
 import { SITE } from "@/lib/states";
 import { age, fmtDay, localDate } from "@/lib/time";
 import type { Platform } from "@/lib/types";
 import { PageHead } from "@/shell/PageHead";
 import { Button, Failed, Field, Icon, IconButton, Loading, Menu, PlatformMark, Segmented, Sheet, useToast } from "@/ui";
-import { type Idea, type Source, useEngine, splitWhy, useFeeds, useIdeaActions, useIdeas, useSources, type Written } from "./api";
+import { type Idea, type Source, useEngine, splitWhy, useFeeds, useIdeaActions, useIdeas, useSources, useVoiceActions, type Written } from "./api";
+import { type Answers, Questions, said } from "./Questions";
+import { Suggestion } from "./Voice";
 import "./ideas.css";
 
 const PLATFORMS: Platform[] = ["linkedin", "x"];
@@ -34,19 +37,66 @@ function Progress({ job, what, onClose }: { job: Job | undefined; what: string; 
   return <div className="ideas-job bad" role="alert"><p><strong>{what} didn't finish.</strong> {job.error}</p>{onClose && <IconButton label="Close message" onClick={onClose}><Icon name="close" /></IconButton>}</div>;
 }
 
-function WriteSheet({ idea, onClose, onStart }: { idea: Idea; onClose: () => void; onStart: (platforms: Platform[]) => void }) {
-  const [on, setOn] = useState<Platform[]>(PLATFORMS);
+const saving = new Map<string, Promise<unknown>>(); // one save at a time per idea, also when its sheet closed and opened again
+
+const NOTHING: Answers = {};
+/** The answers for one idea. They are forgotten only once they are saved. */
+function useAnswers(idea: number) {
+  const slug = useSlug(), typed = useKept<Answers>(["answers", slug, idea], NOTHING), voice = useVoiceActions(), key = `${slug}/${idea}`;
+  const save = async () => {
+    const sent = new Set<string>();
+    for (;;) {
+      const list = said(typed.now()).filter((a) => !sent.has(a.question)).slice(0, 8); // the server takes 8 at a time
+      if (!list.length) return sent.size;
+      list.forEach((a) => sent.add(a.question));
+      await voice.story(idea, list);
+      typed.set((now) => Object.fromEntries(Object.entries(now).filter(([q, a]) => !list.some((s) => s.question === q && s.answer === a))));
+    }
+  };
+  const keep = () => {
+    const mine = (saving.get(key) ?? Promise.resolve()).then(save, save);
+    const end = () => { if (saving.get(key) === mine) saving.delete(key); };
+    saving.set(key, mine);
+    mine.then(end, end);
+    return mine;
+  };
+  return { answers: typed.value, change: (a: Answers) => typed.set(() => a), keep };
+}
+
+/** The questions, then (with an engine) where to write for. Without `onStart` it only keeps the answers. */
+function WriteSheet({ idea, ready, onClose, onStart }: { idea: Idea; ready: boolean; onClose: () => void; onStart?: (platforms: Platform[]) => void }) {
+  const [on, setOn] = useState<Platform[]>(PLATFORMS), [busy, setBusy] = useState(false);
+  const { answers, change, keep } = useAnswers(idea.id), toast = useToast(), gone = useRef(false);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
+  const failed = (e: unknown) => toast.fail(new Error(`Your answers are not saved yet, but they are still in the questions. ${e instanceof Error ? e.message : ""}`.trim()));
+  const kept = (n: number) => { if (n) toast.say("Your answers are saved"); };
+  // closing saves what was typed: nothing a person wrote is thrown away
+  const close = () => { gone.current = true; onClose(); keep().then(kept, failed); };
+  const submit = () => {
+    setBusy(true);
+    keep().then((n) => {
+      if (gone.current) return kept(n); // closed while saving: they changed their mind about writing
+      if (onStart) return onStart(on);
+      onClose();
+      kept(n);
+    }, (e) => { if (!gone.current) { setBusy(false); failed(e); } }); // closing tries again, and says so itself
+  };
   return (
-    <Sheet title="Write 3 options" onClose={onClose}>
+    <Sheet title={onStart ? "Write 3 options" : "A few questions"} onClose={close}>
       <p className="ideas-sheet-title">{idea.title}</p>
-      <fieldset className="ideas-platforms">
-        <legend>Where for?</legend>
-        {PLATFORMS.map((p) => (
-          <label key={p}><input type="checkbox" checked={on.includes(p)} onChange={(e) => setOn(PLATFORMS.filter((x) => (x === p ? e.target.checked : on.includes(x))))} /><span aria-hidden="true" className="ideas-mark"><PlatformMark platform={p} /></span> {SITE[p]}</label>
-        ))}
-      </fieldset>
-      <p className="small muted">Takes a few minutes. Each option is checked against your facts. Nothing is approved or posted.</p>
-      <Button look="soft" disabled={!on.length} onClick={() => onStart(on)}>Write</Button>
+      <Questions ideaId={idea.id} engine={ready} answers={answers} onChange={change} />
+      {onStart && (
+        <>
+          <fieldset className="ideas-platforms">
+            <legend>Where for?</legend>
+            {PLATFORMS.map((p) => (
+              <label key={p}><input type="checkbox" checked={on.includes(p)} onChange={(e) => setOn(PLATFORMS.filter((x) => (x === p ? e.target.checked : on.includes(x))))} /><span aria-hidden="true" className="ideas-mark"><PlatformMark platform={p} /></span> {SITE[p]}</label>
+            ))}
+          </fieldset>
+          <p className="small muted">Takes a few minutes. Each option is checked against your facts. Nothing is approved or posted.</p>
+        </>
+      )}
+      <Button look="soft" disabled={busy || (!!onStart && !on.length) || (!onStart && !said(answers).length)} onClick={submit}>{onStart ? "Write" : "Save answers"}</Button>
     </Sheet>
   );
 }
@@ -84,7 +134,7 @@ function Results({ job, onClose }: { job: Job | undefined; onClose: () => void }
   );
 }
 
-function IdeaItem({ idea, ready, busy, onWrite, onEdit }: { idea: Idea; ready: boolean; busy: boolean; onWrite: () => void; onEdit: () => void }) {
+function IdeaItem({ idea, ready, busy, onWrite, onAsk, onEdit }: { idea: Idea; ready: boolean; busy: boolean; onWrite: () => void; onAsk: () => void; onEdit: () => void }) {
   const actions = useIdeaActions(), posts = usePostActions(), toast = useToast(), go = useNavigate(), slug = useSlug(), tz = useProject().data?.tz;
   const byHand = (platform: Platform) => posts.create(platform, { title: idea.title.slice(0, 200), idea_id: idea.id }).then((p) => go(`/${slug}/write/${p.id}`), toast.fail);
   const set = (status: Idea["status"]) => actions.edit(idea.id, { status }).then(() => status === "dropped" && toast.say("Idea dropped", { label: "Undo", run: () => actions.edit(idea.id, { status: idea.status }) }), toast.fail);
@@ -106,6 +156,7 @@ function IdeaItem({ idea, ready, busy, onWrite, onEdit }: { idea: Idea; ready: b
         <Menu label={ready ? `More for ${idea.title}` : `Write ${idea.title} yourself`} className={ready ? "btn icon plain" : "btn soft"} align={ready ? "end" : "start"}
           trigger={ready ? <Icon name="more" /> : <>Write it yourself<span className="ideas-marks" aria-hidden="true">{PLATFORMS.map((p) => <PlatformMark key={p} platform={p} size={18} />)}</span></>}>
           {PLATFORMS.map((p) => <button key={p} type="button" role="menuitem" onClick={() => byHand(p)}><PlatformMark platform={p} /> Write {p === "x" ? "an" : "a"} {SITE[p]} post yourself</button>)}
+          <button type="button" role="menuitem" onClick={onAsk}><Icon name="you" size={20} /> Answer a few questions</button>
           <button type="button" role="menuitem" onClick={onEdit}><Icon name="edit" size={20} /> Edit</button>
           {idea.status === "dropped"
             ? <button type="button" role="menuitem" onClick={() => set("new")}><Icon name="undo" size={20} /> Bring back</button>
@@ -186,7 +237,7 @@ function Watching() {
 export default function Ideas() {
   const slug = useSlug(), toast = useToast(), actions = useIdeaActions(), start = useStartJob();
   const [q, setQ] = useState(""), [show, setShow] = useState<"all" | "saved">("all"), [dropped, setDropped] = useState(false);
-  const [title, setTitle] = useState(""), [writing, setWriting] = useState<Idea | null>(null), [editing, setEditing] = useState<Idea | null>(null);
+  const [title, setTitle] = useState(""), [writing, setWriting] = useState<Idea | null>(null), [editing, setEditing] = useState<Idea | null>(null), [asking, setAsking] = useState<Idea | null>(null);
   const [closed, setClosed] = useState<number[]>([]);
   const results = useRef<HTMLDivElement>(null);
   const ideas = useIdeas(), sources = useSources(q, show === "saved"), engine = useEngine();
@@ -224,6 +275,8 @@ export default function Ideas() {
           <Button type="submit" look={ready ? "soft" : "main"}><Icon name="plus" size={20} />Add</Button>
         </div>
       </form>
+      <Suggestion />
+
       <div ref={results} className="ideas-stack">
         <Progress job={open(suggest)} what="Suggesting ideas" onClose={close(suggest)} />
         <Progress job={open(write)} what="Writing options" onClose={close(write)} />
@@ -237,7 +290,7 @@ export default function Ideas() {
         </header>
         {ideas.isLoading ? <Loading /> : ideas.error ? <Failed what="Your ideas" error={ideas.error} retry={() => ideas.refetch()} />
           : !list.length ? <div className="ideas-empty"><h3>No ideas yet</h3><p>Type one line in the box above. A question someone asked you, a bug you fixed, a small win: any of them will do.</p></div>
-          : <ul className="ideas-list">{list.map((i) => <IdeaItem key={i.id} idea={i} ready={ready} busy={writeBusy} onWrite={() => setWriting(i)} onEdit={() => setEditing(i)} />)}</ul>}
+          : <ul className="ideas-list">{list.map((i) => <IdeaItem key={i.id} idea={i} ready={ready} busy={writeBusy} onWrite={() => setWriting(i)} onAsk={() => setAsking(i)} onEdit={() => setEditing(i)} />)}</ul>}
       </section>
 
       <section className="ideas-new" aria-labelledby="ideas-new-h">
@@ -272,7 +325,8 @@ export default function Ideas() {
       )}
       {engine.error && <Failed what="The engine setting" error={engine.error} retry={() => engine.refetch()} />}
 
-      {writing && <WriteSheet idea={writing} onClose={() => setWriting(null)} onStart={(platforms) => { run("write", { idea_id: writing.id, platforms, count: 3 }); setWriting(null); }} />}
+      {asking && <WriteSheet idea={asking} ready={ready} onClose={() => setAsking(null)} />}
+      {writing && <WriteSheet idea={writing} ready={ready} onClose={() => setWriting(null)} onStart={(platforms) => { run("write", { idea_id: writing.id, platforms, count: 3 }); setWriting(null); }} />}
       {editing && <EditSheet idea={editing} onClose={() => setEditing(null)} />}
     </div>
   );

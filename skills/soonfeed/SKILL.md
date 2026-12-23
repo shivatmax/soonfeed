@@ -17,7 +17,12 @@ you can't tell). That runs inside the clone, so give every file its full path.
 
 - `soonfeed projects` lists projects and their folders. `soonfeed new "Acorn" --tz Europe/London --about "A notes app"` starts one.
 - `soonfeed post list PROJECT` and `soonfeed post show PROJECT 12` read posts. `soonfeed post draft PROJECT --platform x --text "..."` saves your own words.
+- `soonfeed week PROJECT --json` is the next seven days: what needs the person, numbers and comments due, free days, each with the next command.
+- `soonfeed post next-slot PROJECT 12` shows the next free time; `--version 2` moves the post there. Moving never approves.
+- `soonfeed share PROJECT --out feed.html` makes one page of the planned feeds to send to someone (`--drafts` only if the person asks).
 - `soonfeed campaign list PROJECT` lists campaigns. `soonfeed files PROJECT` lists pictures and videos.
+- `soonfeed handover PROJECT 12` puts the post's files on this Mac's clipboard so the person can paste them in the composer; `--reveal` shows them
+  in Finder instead. It replaces what they had copied, so run it only when they ask.
 - `soonfeed serve` opens the app at http://127.0.0.1:8790 and keeps running. It is for the person, to look and approve.
 - `soonfeed demo` makes a made-up project to look around in.
 - `soonfeed --help` shows everything; add `--help` after a command for its options.
@@ -33,6 +38,7 @@ It is in `~/Soonfeed/PROJECT` (or `$SOONFEED_HOME`):
 
 - `project.json`: name, time zone, colour, profiles, words never to use.
 - `memory/facts.md`: the only facts a post or picture may claim. A new project has gaps here. Ask the person, then write down their answers.
+- `memory/stories.md`: what happened, in the person's own words. It counts as facts, so only their answers go in (`soonfeed story --help`). It appears with the first answer.
 - `memory/voice.md`, `memory/audience.md`, `memory/playbook.md`, `memory/rubric.md`, `memory/platforms/`, `memory/gold/`.
 - `files/`: pictures, videos, PDFs; `files/audio/` for sounds. `data.db`: posts, ideas, research, numbers. Never edit the database by hand.
 

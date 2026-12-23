@@ -5,7 +5,7 @@
 @property --hill-far { syntax: "<color>"; inherits: true; initial-value: #dcf0de; }
 @property --hill-near { syntax: "<color>"; inherits: true; initial-value: #cee7d4; }
 
-.sky { --glide: 1400ms; position: fixed; inset: 0; z-index: -1; overflow: hidden; contain: strict; pointer-events: none; background: linear-gradient(var(--sky-top), var(--sky-mid) 46%, var(--sky-low) 88%); transition: --sky-top var(--glide), --sky-mid var(--glide), --sky-low var(--glide), --hill-far var(--glide), --hill-near var(--glide); }
+.sky { --glide: 1400ms; --hills: clamp(110px, 22vh, 220px); position: fixed; inset: 0; z-index: -1; overflow: hidden; contain: strict; pointer-events: none; background: linear-gradient(var(--sky-top), var(--sky-mid) 46%, var(--sky-low) 88%); transition: --sky-top var(--glide), --sky-mid var(--glide), --sky-low var(--glide), --hill-far var(--glide), --hill-near var(--glide); }
 .sky.sliding { --glide: 450ms; }
 .sky-orb { position: absolute; left: 0; top: 0; transition: transform var(--glide) var(--ease), opacity var(--glide); }
 .sky-orb::before { content: ""; position: absolute; inset: -190px; border-radius: 50%; }
@@ -15,7 +15,13 @@
 .sky-moon::before { background: radial-gradient(closest-side, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0)); }
 .sky-moon i { background: #ffffff; }
 .sky-stars { position: absolute; inset: 0 0 auto; height: 320px; background: radial-gradient(circle, #ffffff 1.5px, transparent 2px) 20px 34px / 190px 130px, radial-gradient(circle, #ffffff 1px, transparent 1.5px) 110px 78px / 270px 170px; transition: opacity var(--glide); }
-.sky-hills { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(110px, 22vh, 220px); }
+.sky-hills { position: absolute; left: 0; bottom: 0; width: 100%; height: var(--hills); }
+.sky-pine { position: absolute; fill: color-mix(in srgb, var(--hill-near) 93%, #1f2733); }
+[data-theme="dark"] .sky-pine { fill: color-mix(in srgb, var(--hill-near) 92%, #ffffff); }
+.sky-sun i { box-shadow: 0 0 0 11px rgb(255 227 154 / 0.35); }
+.sky-moon i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 36%, #e9ecf6 7px, transparent 7.5px), radial-gradient(circle at 63% 58%, #e9ecf6 10px, transparent 10.5px), radial-gradient(circle at 40% 76%, #e9ecf6 4px, transparent 4.5px); }
+[data-theme="dark"] .sky-sun i { box-shadow: 0 0 0 11px rgb(75 64 43 / 0.4); }
+[data-theme="dark"] .sky-moon i::after { opacity: 0.12; }
 .sky-hills .far { fill: var(--hill-far); } .sky-hills .near { fill: var(--hill-near); }
 [data-theme="dark"] .sky-sun::before { background: radial-gradient(closest-side, rgb(240 200 112 / 0.14), rgb(240 200 112 / 0)); }
 [data-theme="dark"] .sky-sun i { background: #4b402b; }
@@ -23,5 +29,5 @@
 [data-theme="dark"] .sky-moon i { background: #39425a; }
 [data-theme="dark"] .sky-stars { filter: opacity(0.35); }
 @media (max-width: 1279px) { .sky-orb { top: 40px; } }
-@media (max-width: 699px) { .sky-hills { height: 180px; } .sky-orb i { left: -24px; top: -24px; width: 48px; height: 48px; } }
+@media (max-width: 699px) { .sky { --hills: 180px; } .sky-orb i { left: -24px; top: -24px; width: 48px; height: 48px; } }
 @media (prefers-reduced-motion: reduce) { .sky, .sky * { transition: none; } }

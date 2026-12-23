@@ -6,7 +6,7 @@
 .palette-top:focus-within { box-shadow: inset 0 -2px 0 var(--focus); }
 .palette [cmdk-list] { max-height: min(56vh, 520px); overflow: auto; overscroll-behavior: contain; padding: 8px; }
 .palette [cmdk-group-heading] { padding: 10px 12px 4px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
-.palette [cmdk-item] { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 12px; border-radius: var(--r1); font-weight: 500; cursor: pointer; }
+.palette [cmdk-item] { display: flex; align-items: center; gap: 12px; min-height: var(--ctl); padding: 6px 12px; border-radius: var(--r1); font-weight: 500; cursor: pointer; }
 .palette [cmdk-item][data-selected="true"] { background: var(--tint); color: var(--ink); }
 .palette [cmdk-item] > svg { flex: none; }
 .palette-words { display: grid; flex: 1; min-width: 0; }

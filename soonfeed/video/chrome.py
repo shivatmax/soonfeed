@@ -3,6 +3,9 @@
 The page it draws is one file in a fresh temporary folder, with a throwaway profile. It cannot reach the network
 (names don't resolve, the proxy goes nowhere, and the page's own policy allows only `data:`), and it cannot read
 your files: pictures and fonts are put inside the page before it opens.
+
+Recording a web app (`record.py`) is a separate mode: its own `record_args`, its own throwaway profile, and every
+request through the recorder's own proxy. Nothing here opens the network for drawing.
 """
 
 from __future__ import annotations
@@ -48,10 +51,20 @@ def args(exe: str, profile: Path) -> list[str]:
             "--force-color-profile=srgb", "about:blank"]
 
 
+def record_args(exe: str, profile: Path, proxy_port: int) -> list[str]:
+    """For the recorder only. Every request, loopback too, goes to its proxy, which decides; names are never resolved here."""
+    drop = ("--host-resolver-rules", "--proxy-server", "--force-device-scale-factor", "--font-render-hinting")
+    return [a for a in args(exe, profile)[:-1] if not a.startswith(drop)] + [
+        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", f"--proxy-server=http://127.0.0.1:{proxy_port}", "--disable-quic",
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-features=IsolateOrigins,site-per-process,OptimizationHints",
+        "--disable-site-isolation-trials", "about:blank"]
+
+
 class Browser:
     """`with Browser() as b: b.open(html, width, height); b.eval("..."); png = b.shot()`"""
 
-    def __init__(self, timeout: float = 60):
+    def __init__(self, timeout: float = 60, argv=args):
+        self.argv = argv
         self.timeout, self.pid, self.session, self._n, self._buf = timeout, None, None, 0, b""
         self._fds: list[int] = []
 
@@ -74,7 +87,7 @@ class Browser:
             try:
                 actions = [(os.POSIX_SPAWN_DUP2, quiet, 0), (os.POSIX_SPAWN_DUP2, quiet, 1), (os.POSIX_SPAWN_DUP2, quiet, 2),
                            (os.POSIX_SPAWN_DUP2, to_r, 3), (os.POSIX_SPAWN_DUP2, from_w, 4)]
-                argv = args(exe, self.dir / "profile")
+                argv = self.argv(exe, self.dir / "profile")
                 self.pid = os.posix_spawn(exe, argv, dict(os.environ), file_actions=actions, setpgroup=0)
             finally:
                 for fd in (quiet, to_r, from_w):
@@ -112,13 +125,13 @@ class Browser:
         self._fds = []
         shutil.rmtree(self.dir, ignore_errors=True)
 
-    def call(self, method: str, params: dict | None = None, *, browser: bool = False) -> dict:
+    def call(self, method: str, params: dict | None = None, *, browser: bool = False, timeout: float | None = None) -> dict:
         self._n += 1
         msg = {"id": self._n, "method": method, "params": params or {}}
         if not browser:
             msg["sessionId"] = self.session
         data = json.dumps(msg).encode() + b"\0"
-        end = time.monotonic() + self.timeout
+        end = time.monotonic() + (timeout or self.timeout)
         try:
             while data:
                 data = data[os.write(self._out, data):]

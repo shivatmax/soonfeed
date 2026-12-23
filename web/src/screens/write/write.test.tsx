@@ -85,6 +85,17 @@ describe("improve", () => {
   });
 });
 
+describe("gold", () => {
+  it("keeps a published post from its menu", async () => {
+    server = makePost({ status: "published", state: "posted", published_at: "2026-01-01T00:00:00Z", url: "https://x.com/a/status/1" });
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "More for this post" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Keep as gold" }));
+    await wait(20);
+    expect(vi.mocked(fetch).mock.calls.some(([u, i]) => String(u).endsWith("/posts/7/gold") && i?.method === "POST")).toBe(true);
+  });
+});
+
 describe("autosave", () => {
   it("sends one save for a burst of typing", async () => {
     await open();
@@ -392,7 +403,7 @@ describe("Cmd+Z", () => {
 describe("a posted post", () => {
   it("gives its link room for a finger without moving anything", () => {
     const rule = /\.write-banner a \{([^}]*)\}/.exec(readFileSync("src/screens/write/write.css", "utf8"))?.[1] ?? "";
-    expect(rule).toContain("min-height: 44px");
+    expect(rule).toContain("min-height: var(--ctl)");
     expect(rule).toContain("margin-block: -10px"); // 44 less a 24px line, so the banner stays as tall as before
   });
   it("says when it really went out, and takes a correction", async () => {
@@ -473,5 +484,46 @@ describe("before you approve", () => {
     expect(run({ local_date: "2026-12-24", local_time: "09:30" })).toEqual(["yes Fits on X", "yes Has a day and a time"]);
     expect(run({ checks: { ok: false, findings: [{ rule: "placeholder", severity: "hard", message: "Fill in the gap", quote: "[NEED]", part: null }] } })).toContain("no The checks found 1 thing to fix");
     expect(run({ parts: [{ role: "body", text: "a".repeat(281), delay_min: 0, media: [] }] })).toEqual(["no Post 1 is over the limit", "warn No day and time yet"]);
+  });
+});
+
+describe("how it looks", () => {
+  it("puts the post in a phone at the time it goes out, or on a computer", async () => {
+    server = makePost({ local_date: "2030-01-02", local_time: "09:30", scheduled_at: "2030-01-02T09:30:00Z" });
+    await open();
+    expect(screen.getByRole("group", { name: "X on a phone" }).textContent).toContain("09:30");
+    fireEvent.click(screen.getByLabelText("Desktop"));
+    expect(screen.getByRole("group", { name: "X on a computer" }).textContent).toContain("Hello");
+    expect(screen.queryByRole("group", { name: "X on a phone" })).toBeNull();
+    fireEvent.click(screen.getByLabelText("Phone"));
+  });
+});
+
+describe("under the title", () => {
+  it("says the state and also what is needed, but never the same thing twice", async () => {
+    server = makePost({ state: "missed", needs: ["Its time passed. Pick a new time or skip it"], local_date: "2020-01-02", local_time: "09:30", scheduled_at: "2020-01-02T09:30:00Z" });
+    await open();
+    const head = document.querySelector(".write-lead")!;
+    expect(head.textContent).toContain("Missed");
+    expect(screen.getByRole("list", { name: "Needs you" }).textContent).toContain("Its time passed");
+    cleanup();
+    server = makePost({ state: "needs", needs: ["Approve it before its time"] });
+    await open();
+    expect(document.querySelector(".write-lead")!.textContent!.match(/Needs you/g)).toBeNull();
+  });
+});
+
+describe("bold", () => {
+  it("bolds the selected words, keeps them selected, and Undo brings the plain ones back", async () => {
+    await open();
+    boxes()[0]!.setSelectionRange(0, 5);
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Post 1" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Bold" }));
+    await wait(10);
+    expect(boxes()[0]!.value).toBe("𝗛𝗲𝗹𝗹𝗼");
+    expect([boxes()[0]!.selectionStart, boxes()[0]!.selectionEnd]).toEqual([0, 10]);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(boxes()[0]!.value).toBe("Hello");
+    await wait(1000);
   });
 });

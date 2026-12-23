@@ -63,7 +63,7 @@ def check_plan(con, got: dict, words: str, formats: list[str]) -> dict:
     if not isinstance(got, dict) or set(got) - {"format", "scenes"}:
         raise Invalid("the answer was not a video description")
     for s in got.get("scenes") if isinstance(got.get("scenes"), list) else []:
-        if isinstance(s, dict) and set(s) & {"say", "seconds", "zoom"}:
+        if isinstance(s, dict) and set(s) & {"say", "seconds", "zoom", "focus", "from", "speed"}:
             raise Invalid("the answer set things it was not asked for")
     checked = spec.validate(con, got | {"format": formats})
     known = {n.replace(",", "") for n in NUMBER.findall(words + "\n" + con.ws.read("facts.md"))}

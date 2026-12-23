@@ -22,7 +22,7 @@ class Fake:
         self.options, self.judge, self.repair, self.during, self.calls = options, judge, repair, during, []
 
     def __call__(self, prompt, *, system="", timeout=300, stop=None):
-        kind = "judge" if "Judge this" in prompt else "repair" if "<your_draft>" in prompt or "<current_draft>" in prompt else "writer"
+        kind = "pair" if "<option_1>" in prompt else "judge" if "Judge this" in prompt else "repair" if "<your_draft>" in prompt or "<current_draft>" in prompt else "writer"
         self.calls.append((kind, prompt, system))
         if self.during:
             self.during(kind, len(self.calls))
@@ -70,13 +70,13 @@ def test_three_options_are_stored_together(con, ready, monkeypatch):
     assert sum(k == "writer" for k, *_ in fake.calls) == 1 and sum(k == "judge" for k, *_ in fake.calls) == 6
 
 
-def test_the_judge_sees_only_draft_memory_and_rubric(con, ready, monkeypatch):
+def test_the_judge_sees_only_draft_memory_rubric_and_brief(con, ready, monkeypatch):
     research.store(con, [research._item("hn", "https://example.org/1", "Competitor news")], [])
     fake = use(monkeypatch, Fake([option("secret angle", "Acorn keeps versions.")]))
     go(con, "write", BRIEF | {"platforms": ["x"], "count": 1})
     judged = next(p for k, p, _ in fake.calls if k == "judge")
     assert "Acorn keeps versions." in judged and "<rubric>" in judged and "90 days" in judged
-    assert "secret angle" not in judged and "Competitor news" not in judged and "<brief>" not in judged
+    assert "secret angle" not in judged and "Competitor news" not in judged
 
 
 def test_internet_text_is_fenced_and_labelled(con, ready, monkeypatch):

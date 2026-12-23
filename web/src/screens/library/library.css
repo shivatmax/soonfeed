@@ -7,7 +7,7 @@
 
 /* four plain tabs */
 .lib-tabs { display: flex; gap: var(--s5); overflow-x: auto; border-bottom: 1px solid var(--rule); scrollbar-width: none; }
-.lib-tabs a { display: flex; flex: none; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 2px; border-bottom: 2px solid transparent; color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.lib-tabs a { display: flex; flex: none; align-items: center; justify-content: center; min-width: 44px; min-height: var(--ctl); padding: 0 2px; border-bottom: 2px solid transparent; color: var(--ink-2); font-weight: 600; text-decoration: none; }
 .lib-tabs a:hover { color: var(--ink); }
 .lib-tabs a.on { border-color: var(--accent); color: var(--accent-ink); }
 .lib-tabs a:focus-visible { outline-offset: -2px; }
@@ -15,7 +15,7 @@
 /* files */
 .lib-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-bottom: var(--s5); }
 .lib-search { flex: 1 1 220px; width: auto; max-width: 420px; }
-.lib-uploads { margin-bottom: var(--s4); padding: var(--s3) var(--s4); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); }
+.lib-uploads { margin-bottom: var(--s4); padding: var(--s3) var(--s4); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); }
 .lib-uploads li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); min-height: 32px; }
 .lib-up-name { flex: 0 1 280px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-uploads progress { flex: 1 1 120px; accent-color: var(--accent); }
@@ -31,7 +31,7 @@
 .lib-play { position: absolute; inset: 0; display: grid; place-items: center; }
 .lib-play span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--night); box-shadow: 0 0 0 2px var(--paper); }
 .lib-play span::after { content: ""; margin-left: 4px; border-style: solid; border-width: 9px 0 9px 15px; border-color: transparent transparent transparent var(--paper); }
-.lib-more { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r1); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); opacity: 0.94; }
+.lib-more { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: var(--ctl); height: var(--ctl); padding: 0; border: 0; border-radius: var(--r1); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); opacity: 0.94; }
 .lib-doc { display: grid; align-content: center; justify-items: center; gap: var(--s2); height: 100%; padding: var(--s3); overflow: hidden; }
 .lib-doc strong { padding: 4px 14px; border-radius: var(--pill); background: var(--accent-bg); color: var(--accent-ink); }
 .lib-doc span { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 14px; line-height: 18px; text-align: center; overflow-wrap: anywhere; }
@@ -48,7 +48,7 @@
 .lib-insp dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s2) var(--s4); margin: 0; }
 .lib-insp dt { font-weight: 600; }
 .lib-insp dd { margin: 0; overflow-wrap: anywhere; }
-.lib-insp dd a { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; }
+.lib-insp dd a { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--ctl); }
 .lib-actions, .lib-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .lib-confirm p { flex-basis: 100%; }
 @media (min-width: 700px) and (max-width: 1279px) {
@@ -60,10 +60,10 @@
 
 /* memory: contents beside a page to read or write on */
 .lib-memory { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--s5); align-items: start; }
-.lib-mlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding: var(--s4); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); }
+.lib-mlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding: var(--s4); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); }
 .lib-mlist h3 { margin: 0 0 var(--s2) var(--s3); }
 .lib-mlist ul { display: grid; gap: 4px; margin-bottom: var(--s2); }
-.lib-mlist li a { display: grid; gap: 2px; min-height: 44px; padding: var(--s2) var(--s3); border-radius: var(--r1); color: var(--ink); text-decoration: none; }
+.lib-mlist li a { display: grid; gap: 2px; min-height: var(--ctl); padding: var(--s2) var(--s3); border-radius: var(--r1); color: var(--ink); text-decoration: none; }
 .lib-mlist li a:hover { background: var(--tint); }
 .lib-mlist li a[aria-current] { background: var(--accent-bg); color: var(--accent-ink); }
 .lib-mlist li a[aria-current] :is(.muted, .lib-gap) { color: inherit; }
@@ -76,13 +76,13 @@
 .lib-editor h2::first-letter { text-transform: uppercase; }
 .lib-back { justify-self: start; }
 .lib-status { display: flex; flex-wrap: wrap; gap: var(--s4); }
-.lib-text { min-height: 56dvh; padding: var(--s5); field-sizing: content; font-size: 16px; line-height: 26px; border-radius: var(--r2); }
-.lib-reading { padding: var(--s6); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); font-size: 16px; line-height: 26px; overflow-wrap: anywhere; }
+textarea.lib-text.input { min-height: 56dvh; padding: var(--s5); field-sizing: content; font-size: 16px; line-height: 26px; border-radius: var(--r2); }
+.lib-reading { padding: var(--s6); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); font-size: 16px; line-height: 26px; overflow-wrap: anywhere; }
 .lib-conflict { display: grid; gap: var(--s3); padding: var(--s4); border: 1px solid var(--warn); border-radius: var(--r2); background: var(--surface); }
 .lib-conflict strong svg { margin-right: 6px; vertical-align: -3px; color: var(--warn); }
 .lib-conflict > div { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .lib-conflict pre { max-height: 240px; overflow: auto; padding: var(--s3); border-radius: var(--r1); background: var(--tint); white-space: pre-wrap; }
-.lib-conflict summary { min-height: 44px; cursor: pointer; }
+.lib-conflict summary { min-height: var(--ctl); cursor: pointer; }
 .lib-gold { display: grid; gap: var(--s4); }
 
 .lib-md { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); max-width: 68ch; margin-inline: auto; }
@@ -101,16 +101,16 @@
 /* evidence */
 .lib-evidence .field { min-width: 200px; }
 .lib-evidence .lib-bar { align-items: end; }
-.lib-tablewrap { border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); }
+.lib-tablewrap { border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); }
 .lib-tablewrap thead th { background: var(--sunken); color: var(--ink-2); font-size: 14px; }
 .lib-tablewrap td:first-child { min-width: 280px; max-width: 60ch; overflow-wrap: anywhere; }
 .lib-tablewrap .lib-num { text-align: right; white-space: nowrap; }
-.lib-title { display: flex; align-items: center; min-height: 44px; font-weight: 600; overflow-wrap: anywhere; }
-.lib-evidence summary { min-height: 44px; cursor: pointer; }
+.lib-title { display: flex; align-items: center; min-height: var(--ctl); font-weight: 600; overflow-wrap: anywhere; }
+.lib-evidence summary { min-height: var(--ctl); cursor: pointer; }
 .lib-proof { display: inline-flex; justify-self: start; align-items: center; gap: 6px; min-height: 24px; padding: 1px 10px 1px 8px; border-radius: var(--pill); background: var(--sunken); color: var(--ink-2); font-weight: 600; font-size: 13px; white-space: nowrap; }
 .lib-proof.has { background: var(--good-bg); color: var(--good); }
 .lib-stack { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--s3); align-items: start; }
-.lib-stack li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); padding: var(--s4); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); overflow-wrap: anywhere; }
+.lib-stack li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); padding: var(--s4); border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); box-shadow: var(--card); overflow-wrap: anywhere; }
 .lib-stack dl { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: 0; }
 .lib-stack dt { font-size: 14px; color: var(--ink-2); }
 .lib-stack dd { margin: 0; font-weight: 600; }
@@ -124,5 +124,5 @@
   .lib-files .seg label { flex: 1; }
   .lib-evidence .field { flex: 1 1 140px; min-width: 0; }
   .lib-reading { padding: var(--s4); }
-  .lib-text { padding: var(--s4); }
+  textarea.lib-text.input { padding: var(--s4); }
 }

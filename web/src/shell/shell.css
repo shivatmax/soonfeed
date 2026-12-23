@@ -10,7 +10,7 @@
 .top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; height: var(--top); padding: 0 var(--pad); border-bottom: 1px solid var(--rule); background: var(--surface); }
 .top-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .dot { width: 14px; height: 14px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(31 39 51 / 0.18); }
-.project { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; max-width: 100%; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: inherit; font: 650 17px/1.2 var(--body); }
+.project { display: inline-flex; align-items: center; gap: 10px; min-height: var(--ctl); min-width: 0; max-width: 100%; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: inherit; font: 700 19px/1.2 var(--display); letter-spacing: -0.015em; }
 .project:hover { background: var(--tint); }
 .project .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top .menu-wrap:has(> .project) { min-width: 0; margin-left: -10px; }
@@ -18,9 +18,13 @@
 .top-search kbd { margin-left: auto; font: inherit; font-size: 13px; }
 
 .nav { display: flex; }
-.nav > :is(a, button) { position: relative; display: flex; align-items: center; min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); font: 600 15px/1.2 var(--body); text-decoration: none; }
+.nav > :is(a, button) { position: relative; display: flex; align-items: center; min-height: var(--ctl); border: 0; border-radius: 10px; background: none; color: var(--ink-2); font: 600 15px/1.2 var(--body); text-decoration: none; }
 .nav > :is(a, button):hover { background: var(--tint); color: var(--ink); }
-.nav > :is(a, button).active { background: var(--accent-bg); color: var(--accent-ink); }
+.nav > :is(a, button).active { background: var(--surface); box-shadow: var(--card), 0 0 0 1px var(--rule); color: var(--ink); }
+.nav-art { --hue: var(--edge); display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: color-mix(in srgb, var(--hue) 26%, var(--surface)); color: var(--ink); transition: rotate var(--settle) var(--ease), background var(--fast); }
+.nav > a > .nav-art { --hue: inherit; }
+.nav > :is(a, button):hover > .nav-art { rotate: -6deg; }
+.nav > :is(a, button).active > .nav-art { background: color-mix(in srgb, var(--hue) 68%, var(--surface)); }
 .nav .count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--pill); background: var(--warn-bg); color: var(--warn); font-size: 13px; font-weight: 700; }
 
 @media (min-width: 1280px) {
@@ -32,14 +36,14 @@
   .top-tools .menu { right: auto; left: 0; width: 100%; min-width: 0; }
   .top-search { justify-content: flex-start; padding: 0 12px; }
   .nav { flex: 1; flex-direction: column; gap: 2px; }
-  .nav > a { gap: 12px; padding: 0 12px; } .nav .nav-more { display: none; } .nav .count { margin-left: auto; }
+  .nav > a { gap: 11px; min-height: 42px; padding: 0 10px 0 7px; } .nav .nav-more { display: none; } .nav .count { margin-left: auto; }
   .nav .nav-low { margin-top: auto; }
 }
 @media (max-width: 1279px) {
   .nav { position: fixed; z-index: 31; background: var(--surface); }
   .nav > :is(a, button) { flex-direction: column; justify-content: center; }
   .nav :focus-visible { outline-offset: -2px; }
-  .top-search { width: 44px; padding: 0; } .top-search > :is(span, kbd) { display: none; }
+  .top-search { width: var(--ctl); padding: 0; } .top-search > :is(span, kbd) { display: none; }
 }
 @media (min-width: 700px) and (max-width: 1279px) {
   .nav { inset: 0 auto 0 0; width: var(--rail); flex-direction: column; gap: 4px; padding: 10px 6px; border-right: 1px solid var(--rule); background: var(--glass); overflow-y: auto; }
@@ -47,14 +51,17 @@
   .nav .count { position: absolute; top: 4px; right: 12px; }
   .nav .nav-low { margin-top: auto; }
 }
+@media (max-width: 1279px) { .nav-art { width: 40px; height: 28px; } }
 @media (max-width: 699px) {
+  .nav > :is(a, button).active { background: none; box-shadow: none; font-weight: 750; }
+  .nav > :is(a, button).active::before { content: ""; position: absolute; top: -4px; left: calc(50% - 16px); width: 32px; height: 3px; border-radius: 0 0 3px 3px; background: var(--ink); }
   .shell { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .nav { inset: auto 0 0; gap: 2px; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); }
-  .nav > :is(a, button) { flex: 1 1 0; min-width: 0; min-height: 55px; gap: 3px; padding: 0; font-size: 13px; }
+  .nav > :is(a, button) { flex: 1 1 0; min-width: 0; min-height: 55px; gap: 1px; padding: 0; font-size: 13px; }
   .nav :is(.nav-wide, .nav-low) { display: none; }
   .nav .count { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 20px; height: 20px; font-size: 12px; }
   .top { padding-right: 8px; } .top-tools { gap: 4px; }
-  .top-new .btn { width: 44px; padding: 0; } .top-new .btn > span { display: none; }
+  .top-new .btn { width: var(--ctl); padding: 0; } .top-new .btn > span { display: none; }
 }
 
 .more-list { display: grid; gap: 2px; }
@@ -71,6 +78,7 @@
 .head h1 { overflow-wrap: anywhere; }
 .head-lead { max-width: 68ch; overflow-wrap: anywhere; color: var(--ink-2); }
 .head-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.head-back { display: inline-flex; align-items: center; justify-self: start; gap: 4px; min-height: 44px; margin: -10px 0 -4px; color: var(--ink-2); font-size: 15px; font-weight: 600; text-decoration: none; }
+.head-back { display: inline-flex; align-items: center; justify-self: start; gap: 4px; min-height: var(--ctl); margin: -10px 0 -4px; color: var(--ink-2); font-size: 15px; font-weight: 600; text-decoration: none; }
 .head-back:hover { color: var(--ink); text-decoration: underline; }
 @media (max-width: 699px) { .head-acts .btn:not(.icon) { padding-inline: 14px; } .head { margin-bottom: 20px; } .head-words { flex-basis: 100%; } }
+@media (prefers-reduced-motion: reduce) { .nav > :is(a, button):hover > .nav-art { rotate: none; } }

@@ -72,7 +72,7 @@ export function mediansLine(m: Medians): string {
 }
 
 /* ---- the post kit */
-export interface Step { id: string; title: string; detail: string; action: "copy" | "open" | "download" | "time" | "confirm" | "link"; value: unknown; when: "now" | "later" }
+export interface Step { id: string; title: string; detail: string; action: "copy" | "open" | "download" | "time" | "confirm" | "link" | "start" | "files" | "note"; value: unknown; when: "now" | "later" }
 export interface Kit { post_id: number; version: number; mode: "scheduler" | "yourself"; why: string; blocked: string; scheduled_at: string | null; tz: string; steps: Step[] }
 
 /** A tick counts only while the step still says the same thing: change the words or the time and it comes back. */

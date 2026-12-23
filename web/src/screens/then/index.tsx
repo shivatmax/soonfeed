@@ -9,14 +9,14 @@ import { SITE } from "@/lib/states";
 import { hourOf } from "@/lib/dayparts";
 import { age, fmtDay, localDate, localTime, weekStart } from "@/lib/time";
 import type { Platform, Post, Project } from "@/lib/types";
-import { FeedPost } from "@/previews";
+import { DeviceFrame, FeedPost } from "@/previews";
 import { useSkyHour } from "@/shell/Backdrop";
 import { PageHead } from "@/shell/PageHead";
 import { Button, Empty, Failed, Icon, Loading, PlatformMark, Segmented } from "@/ui";
 import { type FeedItem, feedAt, inWords, pictureOf, timed, upcoming, wallWarnings } from "./feed";
-import { type Device, type Look, useDrafts, useLiveAt, useView } from "./live";
-import { useDevice } from "./Options";
+import { type Device, type Look, setView, useDrafts, useLiveAt } from "./live";
 import { Scrubber } from "./Scrubber";
+import { SIZES, useDevice, useLook } from "./size";
 import { headline, lead } from "./words";
 import "./then.css";
 
@@ -32,17 +32,17 @@ const Card = memo(function Card({ item: { post, at, parts, mark }, atMs, tz, slu
   const go = useNavigate(), to = `/${slug}/write/${post.id}`;
   return (
     <li className={`then-item ${fresh ? "then-new" : ""}`}>
-      <p className="then-meta small">
+      <div className="then-meta">
         {mark && <b className={`then-mark ${mark === "Draft" ? "draft" : "needs"}`}>{mark}</b>}
         <span>{post.status === "published" ? "Posted" : post.status === "handed_over" ? "Handed over for" : "Planned for"} {say(at, tz)}</span>
-      </p>
+        <span className="then-links">
+          <Link to={to} aria-label={`Open in Write: ${post.title}`}>Open</Link>
+          {post.status !== "published" && <Link to={`/${slug}/calendar?week=${weekStart(localDate(at, tz))}`} aria-label={`Move it in the calendar: ${post.title}`}>Move</Link>}
+        </span>
+      </div>
       <div className="then-preview" onClick={(e) => { if (!(e.target as HTMLElement).closest("a,button,video,input,summary,[role=button]") && !window.getSelection()?.toString()) go(to); }}>
         <FeedPost platform={post.platform} parts={parts} profiles={profiles} slug={slug} postedMs={at} atMs={atMs} tz={tz} device={device} theme={look} />
       </div>
-      <p className="then-links">
-        <Link to={to} aria-label={`Open in Write: ${post.title}`}>Open in Write</Link>
-        {post.status !== "published" && <Link to={`/${slug}/calendar?week=${weekStart(localDate(at, tz))}`} aria-label={`Move it in the calendar: ${post.title}`}>Move it in the calendar</Link>}
-      </p>
     </li>
   );
 }, (a, b) => a.item.post === b.item.post && a.item.parts.length === b.item.parts.length && a.item.mark === b.item.mark && a.device === b.device && a.look === b.look && a.fresh === b.fresh
@@ -102,7 +102,7 @@ export default function Then() {
   const slug = useSlug(), project = useProject(), posts = usePosts(), now = useNow();
   const [params] = useSearchParams(), live = useLiveAt(), drafts = useDrafts();
   const asked = Date.parse(params.get("at") ?? ""), address = Number.isNaN(asked) ? now : asked, atMs = live ?? address, go = useNavigate();
-  const device = useDevice(), { look } = useView(), phone = useMedia("(max-width: 699px)");
+  const device = useDevice(), look = useLook(), phone = useMedia("(max-width: 699px)");
   const [shown, setShown] = useState<Platform>("linkedin");
   const [more, setMore] = useState<Record<Platform, number>>({ linkedin: PAGE, x: PAGE });
   // what was on screen a moment ago, so that only what just went live slides in
@@ -119,7 +119,8 @@ export default function Then() {
   const { tz, profiles } = project.data;
   const options = { includeDrafts: drafts };
   const feed = feedAt(posts.data, atMs, options), coming = upcoming(posts.data, atMs, options);
-  const columns = phone ? [shown] : PLATFORMS;
+  // a computer needs the whole width, two phones fit side by side
+  const one = phone || device === "desktop", columns = one ? [shown] : PLATFORMS;
   const fresh = timed(posts.data, options).filter((t) => t.at > now && t.at <= atMs).length;
 
   return (
@@ -131,19 +132,24 @@ export default function Then() {
         <Empty title="No posts yet" action={<Link to={`/${slug}/ideas`}>Start with an idea</Link>}>Once a post has a day and time, you can see it here as if it were out.</Empty>
       ) : (
         <>
-          {phone && <Segmented label="Platform" value={shown} onChange={setShown} options={PLATFORMS.map((p) => ({ value: p, label: `${SITE[p]} ${feed[p].items.length}` }))} />}
-          <div className="then-columns">
+          <div className="then-pick">
+            <Segmented label="Preview size" value={device} onChange={(d) => setView({ device: d })} options={SIZES} />
+            {one && <Segmented label="Platform" value={shown} onChange={setShown} options={PLATFORMS.map((p) => ({ value: p, label: `${SITE[p]} ${feed[p].items.length}` }))} />}
+          </div>
+          <div className={`then-columns ${one ? "one" : ""}`}>
             {columns.map((p) => {
               const { items, earlier } = feed[p];
               return (
                 <section key={p} className="then-column" aria-label={`${SITE[p]} at this moment`}>
-                  <h2 className={phone ? "sr" : ""}><PlatformMark platform={p} size={26} /> {SITE[p]}</h2>
+                  <h2 className={one ? "sr" : ""}><PlatformMark platform={p} size={26} /> {SITE[p]}</h2>
                   <NextSlot item={coming[p][0]} platform={p} atMs={atMs} tz={tz} slug={slug} />
-                  {items.length === 0 && <p className="then-none">Nothing is out on {SITE[p]} at this moment.</p>}
-                  <ol>{items.slice(0, more[p]).map((item) => (
-                    <Card key={item.post.id} item={item} atMs={atMs} tz={tz} slug={slug} profiles={profiles} device={device} look={look} fresh={item.at > trail.from && item.at <= atMs} />
-                  ))}</ol>
-                  {items.length > more[p] && <Button look="quiet" onClick={() => setMore({ ...more, [p]: more[p] + PAGE })}>Show {Math.min(PAGE, items.length - more[p])} older</Button>}
+                  <DeviceFrame platform={p} device={device} theme={look} profiles={profiles} slug={slug} clock={localTime(atMs, tz)} newest={items[0]?.post.id}>
+                    {items.length === 0 && <p className="then-none">Nothing is out on {SITE[p]} at this moment.</p>}
+                    <ol>{items.slice(0, more[p]).map((item) => (
+                      <Card key={item.post.id} item={item} atMs={atMs} tz={tz} slug={slug} profiles={profiles} device={device} look={look} fresh={item.at > trail.from && item.at <= atMs} />
+                    ))}</ol>
+                    {items.length > more[p] && <p className="then-older"><Button look="quiet" onClick={() => setMore({ ...more, [p]: more[p] + PAGE })}>Show {Math.min(PAGE, items.length - more[p])} older</Button></p>}
+                  </DeviceFrame>
                   <Earlier posts={earlier} slug={slug} />
                 </section>
               );
@@ -152,7 +158,7 @@ export default function Then() {
           <section className="then-walls" aria-labelledby="then-walls">
             <h2 id="then-walls">Next 12 posts</h2>
             <p className="muted">After this moment, soonest first. Look for runs of the same kind.</p>
-            <div>{columns.map((p) => <Wall key={p} platform={p} list={coming[p]} slug={slug} tz={tz} />)}</div>
+            <div>{PLATFORMS.filter((p) => !phone || p === shown).map((p) => <Wall key={p} platform={p} list={coming[p]} slug={slug} tz={tz} />)}</div>
           </section>
         </>
       )}

@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 
-from . import APP_NAME, __version__, db, library, posts, workspace
+from . import APP_NAME, __version__, db, library, posts, repeats, workspace
 
 
 class Body(BaseModel):
@@ -85,8 +85,10 @@ def open_project(slug: str) -> db.Connection:
     return db.connect(workspace.get(slug))
 
 
-def full(con, p: dict) -> dict:
-    return p | {"checks": posts.checks(p, tuple(con.ws.settings["never_say"]))}
+def full(con, p: dict, others: list[dict] | None = None) -> dict:
+    checks = posts.checks(p, tuple(con.ws.settings["never_say"]))
+    checks["findings"] += repeats.hints(p, posts.load_many(con) if others is None else others)
+    return p | {"checks": checks}
 
 
 def project_view(ws: workspace.Workspace) -> dict:
@@ -156,7 +158,8 @@ def memory_write(slug: str, name: str, b: Text):
 @guard
 def post_list(slug: str):
     con = open_project(slug)
-    return [full(con, p) for p in posts.load_many(con)]
+    every = posts.load_many(con)
+    return [full(con, p, every) for p in every]
 
 
 @project.get("/posts/{pid}")

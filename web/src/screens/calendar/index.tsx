@@ -2,15 +2,15 @@ import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/ad
 import { type KeyboardEvent, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { tinykeys } from "tinykeys";
-import { usePostActions, usePosts, useProject, useSequences, useSlug } from "@/lib/data";
+import { postMs, usePostActions, usePosts, useProject, useSequences, useSlug } from "@/lib/data";
 import { useMedia } from "@/lib/media";
 import { useNow } from "@/lib/now";
 import { isTyping } from "@/lib/shortcuts";
 import { type DayPart, hourOf, PARTS, partOf } from "@/lib/dayparts";
-import { addDays, fmtDayLong, fmtDayMonth, fmtMonth, localDate } from "@/lib/time";
+import { addDays, fmtDayLong, fmtDayMonth, fmtMonth, localDate, localTime } from "@/lib/time";
 import type { Platform, Post } from "@/lib/types";
 import { PageHead } from "@/shell/PageHead";
-import { Button, Empty, Failed, IconButton, Icon, Loading, PlatformMark, Segmented, useToast } from "@/ui";
+import { Button, Empty, Failed, IconButton, Icon, Leaf, Loading, PlatformMark, Segmented, useToast } from "@/ui";
 import { addMonths, byDay, daysMap, type Filter, isDay, listGroups, onCalendar, unscheduled, weekDays } from "./build";
 import { Card, cellKey, Drag, DropCell } from "./Card";
 import { nudge, partClock, partIdOf, placeOnDay, planDrop, shiftDays, type Target, upcomingTime, usualTime } from "./dropRules";
@@ -214,12 +214,12 @@ export default function Calendar() {
         {view === "week" && !phone && <>{tray.length > 0 && trayBox}<Week slug={slug} days={days} sequences={sequences.data ?? []} down={down} {...slot} />{!tray.length && trayBox}</>}
         {view === "week" && phone && <><Day days={days} day={anchor} pick={(d) => change({ week: d })} {...slot} />{trayBox}</>}
         {view === "month" && <>{!phone && tray.length > 0 && trayBox}<Month anchor={anchor} posts={shown} tz={tz} today={today} phone={phone} openDay={openDay} openPost={openPost} />{!phone && !tray.length && trayBox}</>}
-        {view === "list" && (shown.length === 0 ? <Empty title="No posts yet">Start one with New post.</Empty> : <div className="cal-list">
+        {view === "list" && (shown.length === 0 ? <div><Empty title="No posts yet">Start one with New post.</Empty></div> : <div className="cal-list">
           {([["Upcoming", groups.upcoming], ["Unscheduled", groups.waiting], ["Posted", groups.posted]] as const).map(([name, list]) => list.length > 0 && (
             <section key={name}><h2>{name}</h2>
               {byDay(list, tz).map(([day, own]) => (
                 <div className="cal-group" key={day ?? "none"}>
-                  <h3>{day ? fmtDayLong(day).replace(/,? \d{4}$/, "") : name === "Posted" ? "Date unknown" : "No day yet"}</h3>
+                  <h3><Leaf date={day} time={own.length === 1 && postMs(own[0]!) !== null ? localTime(postMs(own[0]!)!, tz) : null} icon={name === "Posted" ? "check" : "edit"} /><span className={day ? "sr" : ""}>{day ? fmtDayLong(day).replace(/,? \d{4}$/, "") : name === "Posted" ? "Date unknown" : "No day yet"}</span></h3>
                   <ul>{own.map((p) => <Card key={p.id} post={p} hints={hints.get(p.id)} roomy />)}</ul>
                 </div>
               ))}

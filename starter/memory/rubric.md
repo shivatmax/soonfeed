@@ -2,7 +2,7 @@
 
 An independent check scores each draft from 1 to 5, quoting the exact words behind every issue.
 
-1. **Grounding** (must be 4 or more): every claim is in facts.md; gaps are marked `[NEED: ...]`.
+1. **Grounding** (must be 4 or more): every claim is in facts.md, stories.md, the brief or a linked item; gaps are marked `[NEED: ...]`.
 2. **Specific**: only this project could have written it.
 3. **Opening**: the lines before the fold stand on their own.
 4. **Voice**: sounds like voice.md and the gold posts.

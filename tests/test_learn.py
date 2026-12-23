@@ -38,7 +38,7 @@ def test_the_table_is_computed_with_n(con, numbers):
     lines = learn.table(learn.own_posts(con))
     by = {(x["by"], x["value"]): x for x in lines}
     assert by[("all", "all posts")]["median_impressions"] == 300 and by[("all", "all posts")]["n"] == 3
-    assert by[("opening", "first person")] == {"platform": "x", "by": "opening", "value": "first person", "n": 2, "median_impressions": 1150}
+    assert by[("opening", "first person")] == {"platform": "x", "by": "opening", "value": "first person", "n": 2, "median_impressions": 1150, "compared": "can't tell yet"}
     assert by[("opening", "question")]["n"] == 1 and by[("weekday", "Monday")]["n"] == 3 and by[("hour", "15:00")]["n"] == 3  # Kolkata
     assert "median_reactions" not in by[("all", "all posts")]
 

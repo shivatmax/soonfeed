@@ -3,8 +3,8 @@ import { useSyncExternalStore } from "react";
 
 export type Device = "desktop" | "phone";
 export type Look = "light" | "dark";
-export interface View { device: Device | null; look: Look }
-let state: { at: number | null; drafts: boolean; view: View } = { at: null, drafts: false, view: { device: null, look: "light" } };
+export interface View { device: Device | null; look: Look | null }
+let state: { at: number | null; drafts: boolean; view: View } = { at: null, drafts: false, view: { device: null, look: null } };
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const set = (next: Partial<typeof state>) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
@@ -15,7 +15,7 @@ export const getLiveAt = () => state.at;
 export const setLiveAt = (at: number | null) => { if (at !== state.at) set({ at }); };
 export const useDrafts = () => useSyncExternalStore(subscribe, () => state.drafts);
 export const setDrafts = (drafts: boolean) => set({ drafts });
-/** How the previews are drawn; `device` is null until one is picked. */
+/** How the previews are drawn; Null until one is picked: see size.tsx. */
 export const useView = () => useSyncExternalStore(subscribe, () => state.view);
 export const setView = (next: Partial<View>) => set({ view: { ...state.view, ...next } });
 

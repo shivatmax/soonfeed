@@ -3,10 +3,15 @@
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
-from .. import golive, posts
-from ..api import guard, open_project
+from .. import golive, handover, posts
+from ..api import Body, guard, open_project
 
 router = APIRouter(prefix="/api/p/{slug}")
+
+
+class Files(Body):
+    post_id: int
+    part: int = 0
 
 
 def _calendar(items: list, slug: str, name: str) -> Response:
@@ -21,6 +26,18 @@ def _calendar(items: list, slug: str, name: str) -> Response:
 @guard
 def kit(slug: str, pid: int):
     return golive.kit(posts.load(open_project(slug), pid))
+
+
+@router.post("/handover/copy")
+@guard
+def copy_files(slug: str, b: Files):
+    return {"files": handover.copy(open_project(slug), b.post_id, b.part)}
+
+
+@router.post("/handover/reveal")
+@guard
+def reveal_files(slug: str, b: Files):
+    return {"files": handover.reveal(open_project(slug), b.post_id, b.part)}
 
 
 @router.get("/posts/{pid}/alarm.ics")

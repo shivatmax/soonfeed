@@ -1,6 +1,8 @@
 /** The app's small set of shared controls. Prefer these over new ones; platform previews never use them. */
-import { type ButtonHTMLAttributes, createContext, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ButtonHTMLAttributes, createContext, type CSSProperties, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { hourOf, partOf } from "@/lib/dayparts";
 import { STATE_WORD, SITE } from "@/lib/states";
+import { fmtDayMonth, fmtWeekday } from "@/lib/time";
 import type { Platform, State } from "@/lib/types";
 import "./ui.css";
 
@@ -86,13 +88,28 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
   );
 }
 
-export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => <div className="empty"><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>;
+/** The day a post goes out, as a page of a tear-off calendar. Decoration: the words beside it say the same. */
+export function Leaf({ date, time, icon = "clock" }: { date: string | null | undefined; time?: string | null; /** What an undated one shows. */ icon?: IconName }) {
+  if (!date) return <span className="leaf none" aria-hidden="true"><Icon name={icon} size={20} /></span>;
+  const [day, month] = fmtDayMonth(date).split(" ");
+  return <span className="leaf" aria-hidden="true" style={time ? { "--hue": `var(--part-${partOf(hourOf(time)).id})` } as CSSProperties : undefined}><b>{fmtWeekday(date)}</b><strong>{day}</strong><small>{month}</small></span>;
+}
+
+/** The app's own hills, small, for places with nothing in them yet. */
+const EmptyArt = () => (
+  <svg className="empty-art" viewBox="0 0 180 112" aria-hidden="true">
+    <circle className="o" cx="128" cy="44" r="17" /><path className="a" d="M0 96C38 62 78 58 112 74s50 8 68-6v44H0z" />
+    <path className="c" d="M42 92l7-20 7 20zM54 96l9-27 9 27zM146 96l6-18 6 18z" /><path className="b" d="M0 108c44-22 92-22 128-10 22 7 40 4 52-4v18H0z" />
+  </svg>
+);
+export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => <div className="empty"><h3>{title}</h3>{children && <p>{children}</p>}{action}<EmptyArt /></div>;
 export const Failed = ({ what, error, retry }: { what: string; error: unknown; retry?: () => void }) => (
   <div className="empty" role="alert"><h3>{what} didn't load</h3><p>{error instanceof Error ? error.message : "Something went wrong."}</p>{retry && <Button look="quiet" onClick={retry}>Try again</Button>}</div>
 );
 export const Loading = ({ rows = 3 }: { rows?: number }) => <div role="status" aria-label="Loading" style={{ display: "grid", gap: 12 }}>{Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton" />)}</div>;
 
 const ICONS = {
+  phone: "M7 3h10v18H7zM11 18h2", desktop: "M3 5h18v11H3zM8 20h8M12 16v4",
   then: "M5 4h14v8H5zM5 16h14M5 20h9", menu: "M4 7h16M4 12h16M4 17h16", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2",
   hand: "M4 12h15M13 6l6 6-6 6", bang: "M12 5v9M12 18.500v.1", you: "M7 8.500a5 5 0 1 1 7.500 4.300c-1.700 1-2.500 1.700-2.500 3.200M12 21v.2", minus: "M5 12h14", move: "M4 6h16v14H4zM8 13h8M13 10l3 3-3 3M8 3v4M16 3v4",
   sun: "M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400", moon: "M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z",

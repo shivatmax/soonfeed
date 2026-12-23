@@ -51,11 +51,24 @@ def fonts_css() -> str:
     return "".join(out)
 
 
+def plain(im):
+    """The picture with 8 bits a colour, which every step after this can hold. Deep greys are scaled, not cut off."""
+    from PIL import Image
+    if im.mode.startswith("I"):
+        deep, clear = im.convert("I"), im.info.get("transparency")
+        out = deep.point(lambda v: v * (1 / 257)).convert("L")
+        if isinstance(clear, int):  # one exact shade is see-through
+            out.info.pop("transparency", None)
+            out.putalpha(Image.frombytes("L", im.size, bytes(0 if v == clear else 255 for v in memoryview(deep.tobytes()).cast("i"))))
+        return out
+    return im if im.mode in ("RGB", "RGBA", "L", "LA", "P", "PA") else im.convert("RGB")
+
+
 def picture_uri(path: Path, limit: int = 2400) -> str:
     """A library picture as a `data:` address, turned upright and no bigger than it needs to be."""
     from PIL import Image, ImageOps
     with Image.open(path) as im:
-        im = ImageOps.exif_transpose(im)
+        im = plain(ImageOps.exif_transpose(im))
         im.thumbnail((limit, limit))
         alpha = im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info
         buf = io.BytesIO()

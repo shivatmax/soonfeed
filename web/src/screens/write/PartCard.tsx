@@ -3,9 +3,9 @@ import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-d
 import { type ClipboardEvent, type DragEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Finding, Platform } from "@/lib/types";
 import { X_LIMIT, xCount, xFits } from "@/lib/xcount";
-import { Button, Icon, Menu } from "@/ui";
+import { Button, Icon, Menu, useToast } from "@/ui";
 import { MediaList } from "./Media";
-import { canMerge, canMove, type DPart, smartSplit } from "./ops";
+import { canMerge, canMove, type DPart, hasBold, smartSplit } from "./ops";
 
 export const limitFor = (platform: Platform, role: DPart["role"]) => (platform === "x" ? X_LIMIT : role === "body" ? 3000 : 1250);
 export const countFor = (platform: Platform, text: string) => (platform === "x" ? xCount(text) : text.length);
@@ -25,6 +25,7 @@ export interface PartHandlers {
   remove: (i: number) => void;
   move: (from: number, to: number) => void;
   thread: (i: number) => void;
+  bold: (k: string, start: number, end: number) => void;
   delay: (k: string, min: number) => void;
   media: (k: string, m: DPart["media"], key?: string) => void;
   removeMedia: (k: string, i: number) => void;
@@ -62,7 +63,14 @@ export function PartCard({ parts, i, platform, readOnly, findings, on, onFinding
   const [over, setOver] = useState(false), [pasted, setPasted] = useState(false), [hours, setHours] = useState(p.delay_min > 0 && p.delay_min % 60 === 0);
   const movable = !readOnly && parts.length > 1 && (platform === "x" || p.role === "reply");
   const fits = platform === "x" ? xFits(p.text, limit) : Math.min(p.text.length, limit);
-  const chunks = pasted && platform === "x" && !readOnly && xCount(p.text) > limit ? smartSplit(p.text).length : 0;
+  const toast = useToast();
+  const marked = /^[ \t]*---[ \t]*$/m.test(p.text);
+  const chunks = platform === "x" && !readOnly && (marked || (pasted && xCount(p.text) > limit)) ? smartSplit(p.text).length : 0;
+  const bold = () => {
+    const t = area.current;
+    if (t && t.selectionStart < t.selectionEnd) on.bold(p.k, t.selectionStart, t.selectionEnd);
+    else toast.say("Select some words first, then choose Bold.");
+  };
 
   const live = useRef({ parts, i, on });
   live.current = { parts, i, on };
@@ -109,6 +117,7 @@ export function PartCard({ parts, i, platform, readOnly, findings, on, onFinding
             {canMerge(parts, i, platform) && <button type="button" role="menuitem" onClick={() => on.merge(i)}>Merge with the one above</button>}
             {canMove(parts, i, i - 1, platform) && <button type="button" role="menuitem" onClick={() => on.move(i, i - 1)}>Move up</button>}
             {canMove(parts, i, i + 1, platform) && <button type="button" role="menuitem" onClick={() => on.move(i, i + 1)}>Move down</button>}
+            <button type="button" role="menuitem" onClick={bold}>Bold</button>
             <button type="button" role="menuitem" onClick={() => on.pick(p.k)}>Add media</button>
             {parts.length > 1 && (platform === "x" || p.role !== "body") && <button type="button" role="menuitem" className="danger" onClick={() => on.remove(i)}>Remove {name.toLowerCase()}</button>}
           </Menu>
@@ -122,11 +131,12 @@ export function PartCard({ parts, i, platform, readOnly, findings, on, onFinding
       </div>
       <span className={`write-meter ${countFor(platform, p.text) > limit ? "over" : ""}`} aria-hidden="true"><i style={{ width: `${Math.min(100, (countFor(platform, p.text) / limit) * 100)}%` }} /></span>
       {chunks > 1 && (
-        <div className="write-offer" role="status"><span>This is longer than one post.</span>
+        <div className="write-offer" role="status"><span>{marked ? "A line with --- starts a new post." : "This is longer than one post."}</span>
           <Button look="quiet" onClick={() => { setPasted(false); on.thread(i); }}>Split into {chunks} posts</Button>
-          <Button look="plain" onClick={() => setPasted(false)}>Keep as one</Button>
+          {!marked && <Button look="plain" onClick={() => setPasted(false)}>Keep as one</Button>}
         </div>
       )}
+      {!readOnly && hasBold(p.text) && <p className="small muted">Bold letters are look-alikes. Screen readers may skip them, search may miss them, and on X each counts as two.</p>}
       {p.role === "reply" && (
         <div className="write-row write-delay">
           <label>Later by <input className="input" type="number" min={0} max={43200 / unit} step="any" inputMode="numeric" readOnly={readOnly} aria-label={`${name} later by`}

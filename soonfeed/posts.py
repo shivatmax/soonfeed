@@ -14,7 +14,7 @@ import re
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import db
+from . import db, media_rules
 from .lint import lint
 from .workspace import is_zone
 
@@ -25,6 +25,7 @@ GRACE = timedelta(minutes=30)
 SPLIT = "\n---\n"
 NEED = re.compile(r"\[(?:NEED|TODO|TBD|INSERT)[^\]]*\]")
 REVISION_GAP = timedelta(minutes=10)
+BOLD = re.compile("[\U0001d5d4-\U0001d607\U0001d7ec-\U0001d7f5]")  # the look-alike letters and digits Write makes bold with
 
 
 class Conflict(Exception):
@@ -73,10 +74,12 @@ def to_utc(local_date: str, local_time: str, tz: str) -> str:
 
 # ---------------------------------------------------------------- reading
 
-def _asset(row: dict | None) -> dict | None:
+def _asset(row: dict | None, folder) -> dict | None:
     if not row:
         return None
-    return {"id": row["id"], "kind": row["kind"], "url": f"files/{row['id']}", "width": row["width"],
+    from .library import facts  # library imports this module
+    return {"file": facts(folder / row["path"]),
+            "id": row["id"], "kind": row["kind"], "url": f"files/{row['id']}", "width": row["width"],
             "height": row["height"], "duration_s": row["duration_s"], "description": row["description"] or row["prompt"], "ai_made": bool(row["ai_made"])}
 
 
@@ -97,7 +100,7 @@ def load_many(con, where: str = "deleted_at IS NULL", args: tuple = (), now: dat
     for m in media:
         by_part.setdefault(m["part_id"], []).append({
             "asset_id": m["asset_id"], "alt_text": m["alt_text"], "poster_asset_id": m["poster_asset_id"],
-            "asset": _asset(assets.get(m["asset_id"])), "poster": _asset(assets.get(m["poster_asset_id"]))})
+            "asset": _asset(assets.get(m["asset_id"]), con.ws.files), "poster": _asset(assets.get(m["poster_asset_id"]), con.ws.files)})
     by_post: dict[int, list] = {}
     for p in parts:
         by_post.setdefault(p["post_id"], []).append({
@@ -189,13 +192,10 @@ def checks(post: dict, never_say: tuple[str, ...] = ()) -> dict:
                 found.append({"rule": "alt-text", "severity": "hard", "message": "Describe the picture for people who can't see it", "quote": "", "part": i})
         if n > (4 if post["platform"] == "x" else 20):
             found.append({"rule": "too-many-media", "severity": "hard", "message": f"{n} files; {'X takes 4' if post['platform'] == 'x' else 'LinkedIn takes 20'}", "quote": "", "part": i})
-        kinds = {(m["asset"] or {}).get("kind") for m in p["media"]}
-        if "video" in kinds and n > 1:
-            found.append({"rule": "mixed-media", "severity": "hard", "message": "A video goes alone in a post", "quote": "", "part": i})
-        for m in p["media"]:
-            a = m["asset"] or {}
-            if post["platform"] == "x" and a.get("kind") == "video" and (a.get("duration_s") or 0) > 140:
-                found.append({"rule": "video-long", "severity": "hard", "message": "X takes videos up to 2:20 without Premium", "quote": "", "part": i})
+        found += media_rules.check(post["platform"], i, p["media"])
+    bold = sum(1 for p in post["parts"] for word in p["text"].split() if BOLD.search(word))
+    if bold > 5:
+        found.append({"rule": "bold", "severity": "soft", "message": f"{bold} words are bold. Screen readers may skip them and search may miss them. Keep bold to a few words", "quote": "", "part": None})
     return {"ok": not any(f["severity"] == "hard" for f in found), "findings": found}
 
 

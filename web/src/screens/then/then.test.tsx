@@ -6,7 +6,7 @@ import { keys } from "@/lib/data";
 import { Toasts } from "@/ui";
 import { post } from "./fixtures";
 import Then from "./index";
-import { setDrafts, setLiveAt } from "./live";
+import { setDrafts, setLiveAt, setView } from "./live";
 
 const MIN = 60_000, HOUR = 60 * MIN;
 const base = Math.floor(Date.now() / (5 * MIN)) * 5 * MIN;
@@ -28,9 +28,39 @@ function open() {
 
 describe("Then", { timeout: 30_000 }, () => {
   beforeEach(() => { vi.useFakeTimers(); moved.mockClear(); });
-  afterEach(() => { vi.useRealTimers(); setDrafts(false); setLiveAt(null); });
+  afterEach(() => { vi.useRealTimers(); setDrafts(false); setLiveAt(null); setView({ device: null, look: null }); localStorage.removeItem("soonfeed.theme"); });
   const press = async (el: Element | Window, key: string, shiftKey = false) => { await act(async () => { fireEvent.keyDown(el, { key, shiftKey }); }); };
 
+  it("saves the coming days as a page, drafts only when ticked", async () => {
+    open();
+    await act(async () => { fireEvent.click(screen.getByText("Options")); });
+    await act(async () => { fireEvent.click(screen.getByText("Save as a page to share")); });
+    const link = () => screen.getByText("Save the page").getAttribute("href");
+    expect(link()).toBe("/api/p/demo/share.html?days=14&drafts=false");
+    await act(async () => { fireEvent.click(screen.getByLabelText("Also drafts you have not approved")); });
+    expect(link()).toBe("/api/p/demo/share.html?days=14&drafts=true");
+    await act(async () => { fireEvent.click(screen.getByLabelText("Close")); vi.advanceTimersByTime(20); });
+    expect(document.activeElement?.textContent).toBe("Options");
+  });
+  it("shows two phones side by side, or one computer with a choice of site", async () => {
+    open();
+    const places = () => [...document.querySelectorAll("[role=group]")].map((e) => e.getAttribute("aria-label")).filter((l) => / on a /.test(l!));
+    expect(places()).toEqual(["LinkedIn on a phone", "X on a phone"]);
+    await act(async () => { fireEvent.click(screen.getByLabelText("Desktop")); });
+    expect(places()).toEqual(["LinkedIn on a computer"]);
+    await act(async () => { fireEvent.click(screen.getByLabelText(/^X \d/)); });
+    expect(places()).toEqual(["X on a computer"]);
+    await act(async () => { fireEvent.click(screen.getByLabelText("Phone")); });
+    expect(places()).toHaveLength(2);
+  });
+  it("wears the app's look until another one is picked", async () => {
+    localStorage.setItem("soonfeed.theme", "dark");
+    open();
+    const looks = () => [...new Set([...document.querySelectorAll(".pf, .pv-card")].map((e) => e.getAttribute("data-theme")))];
+    expect(looks()).toEqual(["dark"]);
+    await act(async () => { setView({ look: "light" }); });
+    expect(looks()).toEqual(["light"]);
+  });
   it("moves by keys and by posts, and the feeds follow", async () => {
     const t = open();
     expect(screen.queryByLabelText("Open in Write: Post 2")).toBeNull();

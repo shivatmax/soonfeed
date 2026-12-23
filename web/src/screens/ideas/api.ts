@@ -13,6 +13,8 @@ export interface Feed { url: string; title: string }
 export interface EngineChoice { engine: "" | "claude" | "codex" | "openai-compatible"; model: string; base_url: string; key_env: string; keychain: boolean }
 export interface EngineStatus { config: EngineChoice; ready: boolean; reason: string; key_found: boolean; file: string }
 export interface Found { id: string; name: string; engine: EngineChoice["engine"]; found: boolean; base_url: string; models: string[] }
+export interface Question { key: string; question: string }
+export interface Rule { key: string; rule: string; posts: { id: number; title: string }[] }
 export interface Written { id: number; platform: "linkedin" | "x"; label: string; angle: string; passed: boolean; recommended: boolean }
 
 /** A suggested idea keeps its "Why now:" in the notes. The card shows the two apart. */
@@ -28,6 +30,20 @@ export function useSources(q: string, saved: boolean) {
 }
 export function useFeeds() { const s = useSlug(); return useQuery({ queryKey: ["p", s, "feeds"], queryFn: () => api<Feed[]>(projectPath(s, "/feeds")) }); }
 export function useEngine() { const s = useSlug(); return useQuery({ queryKey: ["p", s, "engine"], queryFn: () => api<EngineStatus>(projectPath(s, "/engine")) }); }
+
+export function useQuestions(ideaId: number) { const s = useSlug(); return useQuery({ queryKey: ["p", s, "questions", ideaId], queryFn: () => api<Question[]>(projectPath(s, `/questions?idea_id=${ideaId}`)) }); }
+export function useSuggestion() { const s = useSlug(); return useQuery({ queryKey: ["p", s, "suggestion"], queryFn: () => api<Rule | null>(projectPath(s, "/voice/suggestion")) }); }
+export function useVoiceActions() {
+  const s = useSlug(), qc = useQueryClient();
+  return useMemo(() => ({
+    decide: async (key: string, accept: boolean) => {
+      try { await api(projectPath(s, "/voice/suggestion"), { json: { key, accept } }); }
+      finally { await qc.invalidateQueries({ queryKey: ["p", s, "suggestion"] }); await qc.invalidateQueries({ queryKey: keys.memory(s) }); }
+    },
+    gold: async (posts: { platform: string; text: string }[]) => { await api(projectPath(s, "/gold"), { json: { posts } }); await qc.invalidateQueries({ queryKey: keys.memory(s) }); },
+    story: (idea_id: number, answers: { question: string; answer: string }[]) => api(projectPath(s, "/stories"), { json: { idea_id, answers } }),
+  }), [s, qc]);
+}
 
 export function useIdeaActions() {
   const s = useSlug(), qc = useQueryClient();

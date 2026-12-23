@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import math
 import re
 from pathlib import Path
 
@@ -18,9 +20,9 @@ KINDS = {
     "title": (("text",), ("sub",)),
     "text": (("text",), ("sub",)),
     "image": (("asset_id",), ("text", "zoom", "caption")),
-    "clip": (("asset_id",), ("text", "caption")),
+    "clip": (("asset_id",), ("text", "caption", "focus", "from", "speed")),
     "before_after": (("asset_id", "after_asset_id"), ("text", "zoom", "caption")),
-    "captioned_clip": (("asset_id", "caption"), ("text",)),
+    "captioned_clip": (("asset_id", "caption"), ("text", "focus", "from", "speed")),
     "end": (("text",), ("sub",)),
 }
 ALWAYS = ("kind", "seconds", "say")
@@ -36,6 +38,49 @@ def audio_file(ws, name: object) -> Path:
     if p.parent != root or not p.is_file():
         raise Invalid(f"there is no sound called {name} in files/audio")
     return p
+
+
+def _number(v: object) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _steps(value: object, where: str, recorded: bool = False) -> list[dict]:
+    """Moments to zoom to. A recorder's boxes may stick out of the picture a little, so those are trimmed to it."""
+    if not isinstance(value, list) or len(value) > 200:
+        raise Invalid(f'{where} is a list of up to 200 moments, or "recorded"')
+    out = []
+    for step in value:
+        box = step.get("box") if isinstance(step, dict) else None
+        if not (isinstance(box, list) and len(box) == 4 and all(map(_number, box)) and _number(step.get("at")) and step["at"] >= 0
+                and isinstance(step.get("click", False), bool) and (recorded or not set(step) - {"at", "box", "click"})):
+            raise Invalid(f'{where}: each moment is {{"at": seconds, "box": [x, y, width, height] as parts of 1, "click": true or false}}')
+        x, y, w, h = box
+        if recorded:
+            x, y, w, h = max(0, x), max(0, y), min(1, x + w) - max(0, x), min(1, y + h) - max(0, y)
+            if w <= 0 or h <= 0:
+                continue
+        elif not (x >= 0 and y >= 0 and w > 0 and h > 0 and x + w <= 1.001 and y + h <= 1.001):
+            raise Invalid(f"{where}: a box stays inside the picture, in parts of 1")
+        out.append({"at": float(step["at"]), "box": [round(float(v), 5) for v in (x, y, w, h)], "click": step.get("click", False)})
+    return out
+
+
+def focus_steps(con, scene: dict) -> list[dict]:
+    """The zoom moments of a checked clip scene; "recorded" reads what `soonfeed record` saved beside the clip."""
+    focus = scene.get("focus") or []
+    if focus != "recorded":
+        return focus
+    path = library.file_of(con, scene["asset_id"]).with_suffix(".focus.json")
+    try:
+        got = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise Invalid(f"clip #{scene['asset_id']} has no recorded steps; give the zoom moments as a list") from e
+    return _steps(got, "the recorded steps", recorded=True)
+
+
+def auto_caption(say: str) -> str:
+    """Words that are only spoken are also shown, so it works on mute."""
+    return say if len(say) <= 140 else say[:139].rsplit(" ", 1)[0] + "…"
 
 
 def words(scene: dict) -> int:
@@ -66,7 +111,7 @@ def _asset(con, value: object, want: str) -> dict:
 def validate(con, spec: object) -> dict:
     if not isinstance(spec, dict):
         raise Invalid("a video is described by a JSON object")
-    unknown = set(spec) - {"format", "fps", "theme", "scenes", "music_asset", "music", "voice"}
+    unknown = set(spec) - {"format", "fps", "theme", "scenes", "music_asset", "music", "voice", "sounds"}
     if unknown:
         raise Invalid(f"a video has no {', '.join(sorted(map(str, unknown)))}")
     formats = spec.get("format") or ["16x9"]
@@ -110,19 +155,34 @@ def validate(con, spec: object) -> dict:
             a = _asset(con, s.get("asset_id"), "video" if "clip" in kind else "image")
             out["asset_id"] = a["id"]
             clip = a.get("duration_s") or 0.0
+        start, speed = s.get("from", 0), s.get("speed", 1)
+        if "from" in s:
+            if not _number(start) or start < 0 or (clip and start >= clip):
+                raise Invalid(f"scene {n}: from is a second inside the clip")
+            out["from"] = float(start)
+        if "speed" in s:
+            if not _number(speed) or not 0.5 <= speed <= 4:
+                raise Invalid(f"scene {n}: speed is between 0.5 and 4")
+            out["speed"] = float(speed)
+        if clip:
+            clip = max(0.5, (clip - start) / speed)
+        if s.get("focus") not in (None, []):
+            out["focus"] = "recorded" if s["focus"] == "recorded" else _steps(s["focus"], f"scene {n}: focus")
+            focus_steps(con, out)  # a recording that can't be read is said now
         if "after_asset_id" in need:
             out["after_asset_id"] = _asset(con, s.get("after_asset_id"), "image")["id"]
         if "zoom" in may:
             if not isinstance(s.get("zoom", True), bool):
                 raise Invalid(f"scene {n}: zoom is true or false")
             out["zoom"] = s.get("zoom", True)
-        # words that are only spoken are also shown, so it works on mute
         if out.get("say") and out["say"] not in (out.get("text"), out.get("caption")) and "caption" not in out:
-            out["caption"] = out["say"][:140] if len(out["say"]) <= 140 else out["say"][:139].rsplit(" ", 1)[0] + "…"
+            out["caption"] = auto_caption(out["say"])
         need_s = round(0.5 + 0.2 * words(out), 2)
         secs = s.get("seconds")
         if secs is None:
             secs = seconds_for(kind, words(out), clip)
+            if "focus" in out and clip:  # a recording with steps plays to its end
+                secs = round(max(secs, min(clip, 60.0)), 2)
         elif not isinstance(secs, (int, float)) or isinstance(secs, bool) or not 0.5 <= secs <= 60:
             raise Invalid(f"scene {n}: seconds is between 0.5 and 60")
         elif secs < need_s:
@@ -135,9 +195,15 @@ def validate(con, spec: object) -> dict:
     result: dict = {"format": list(dict.fromkeys(formats)), "fps": FPS, "theme": theme, "scenes": scenes}
     if spec.get("music_asset") is not None and spec.get("music"):
         raise Invalid("choose one music: a library video's sound, or a file")
+    if not isinstance(spec.get("sounds", False), bool):
+        raise Invalid("sounds is true or false")
+    if spec.get("sounds"):
+        result["sounds"] = True
     if spec.get("music_asset") is not None:
         result["music_asset"] = _asset(con, spec["music_asset"], "video")["id"]
-    if spec.get("music"):
+    if spec.get("music") == "soft":  # made in code, not a file
+        result["music"] = "soft"
+    elif spec.get("music"):
         audio_file(con.ws, spec["music"])
         result["music"] = spec["music"]
     voice = spec.get("voice")

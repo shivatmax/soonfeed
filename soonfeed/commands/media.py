@@ -47,7 +47,8 @@ def _run(con, kind: str, input: dict) -> dict:
 
 
 def _with_paths(con, result: dict) -> dict:
-    return result | {"files": [str(library.file_of(con, i)) for i in result.get("assets", []) + result.get("covers", [])]}
+    return result | {"files": [str(library.file_of(con, i)) for i in result.get("assets", []) + result.get("covers", [])]
+                     + [str(con.ws.files / name) for name in result.get("sheets", [])]}
 
 
 def _read_json(name: str) -> dict:
