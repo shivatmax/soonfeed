@@ -4,7 +4,6 @@ import type { PostActions } from "@/lib/data";
 import { fmtDay, localDate, localTime, zoneCity } from "@/lib/time";
 import type { Finding, Post } from "@/lib/types";
 import { Button, Icon, Sheet } from "@/ui";
-import { Stamp } from "@/ui/Stamp";
 import { PasteLink } from "../today/PasteLink";
 import type { Tick } from "./checks";
 import { Findings } from "./PartCard";
@@ -28,7 +27,6 @@ export function GoesOut({ post, ms, readOnly, actions, dayInput, children }: { p
   const { clock, day } = moment(post, ms);
   return (
     <section className="write-card write-when" aria-label={readOnly ? "Went out" : "Goes out"}>
-      <Stamp clock={clock} wide />
       <div className="write-card-in">
         <h2>{readOnly ? "Went out" : "Goes out"}</h2>
         <p className="write-moment">{clock ? <><time>{clock}</time><span>{day}, {zoneCity(post.tz)} time</span></> : <span>{readOnly ? day || "Date unknown" : "No time yet"}</span>}</p>

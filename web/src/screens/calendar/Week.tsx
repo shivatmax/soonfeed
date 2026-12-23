@@ -1,10 +1,10 @@
 /**
- * The week as a flag: each part of the day is a stripe of its own colour, and posts sit in their part. Wide screens have the days
+ * The week as a plain grid: a row for each part of the day, and posts sit in their part. Wide screens have the days
  * across, a tablet has them down the side, a phone shows one chosen day.
  */
 import { type CSSProperties, useContext } from "react";
 import { Link } from "react-router";
-import { type DayPart, PARTS } from "@/lib/sky";
+import { type DayPart, PARTS } from "@/lib/dayparts";
 import { SITE } from "@/lib/states";
 import { fmtDay, fmtDayLong, fmtDayMonth, fmtWeekday, localDate, localTime } from "@/lib/time";
 import type { Platform, Post, Sequence } from "@/lib/types";
@@ -14,7 +14,7 @@ import { Card, Drag, DropCell } from "./Card";
 import { partIdOf, slotOver } from "./dropRules";
 
 const PLATFORMS: Platform[] = ["linkedin", "x"];
-export const partColours = (p: DayPart) => ({ "--c": `var(--part-${p.id})`, "--on": `var(--on-part-${p.id})` }) as CSSProperties;
+const Dot = ({ part }: { part: DayPart }) => <i className="cal-dot" style={{ background: `var(--part-${part.id})` }} aria-hidden="true" />;
 
 interface Shared { posts: Post[]; hints: Map<number, string[]>; tz: string; now: number; today: string; only: Platform | null; add: (day: string, part: DayPart, platform: Platform) => void }
 
@@ -66,34 +66,34 @@ export function Week({ slug, days, down, sequences, ...s }: Shared & { slug: str
   const slot = (d: string, part: DayPart) => {
     const list = (map.get(d) ?? []).filter((p) => partIdOf(p, s.tz) === part.id), over = slotOver(d, part.id, ctx);
     return (
-      <DropCell key={`${d}/${part.id}`} target={{ kind: "day", day: d, part: part.id }} className={`cal-slot ${over ? "cal-past" : ""} ${list.length ? "cal-full" : ""}`} style={partColours(part)}>
+      <DropCell key={`${d}/${part.id}`} target={{ kind: "day", day: d, part: part.id }} className={`cal-slot in-${part.id} ${over ? "cal-past" : ""} ${list.length ? "cal-full" : ""}`}>
         <Items list={list} part={part} day={d} {...s} />
         {!over && <Add day={d} part={part} only={s.only} add={s.add} />}
       </DropCell>
     );
   };
-  const partName = (part: DayPart) => <h3 className="cal-partname" style={partColours(part)}>{part.name}</h3>;
+  const partName = (part: DayPart) => <h3 className={`cal-partname in-${part.id}`}><Dot part={part} />{part.name}</h3>;
 
   if (down) return (
-    <div className="cal-flag cal-down bleed">
+    <div className="cal-week cal-down">
       {bands.length > 0 && <div className="cal-bands">{bands.map((b) => bandLink(b))}</div>}
       <div className="cal-grid" style={{ gridTemplateColumns: `72px ${parts.map((p) => (used.has(p.id) ? "minmax(0, 2.2fr)" : "minmax(80px, 1fr)")).join(" ")}` }}>
         <span />
-        {parts.map((p) => <div key={p.id} className="cal-parthead">{partName(p)}</div>)}
+        {parts.map((p) => <div key={p.id} className={`cal-parthead in-${p.id}`}>{partName(p)}</div>)}
         {days.map((d) => <div className="cal-row" key={d}>{dayHead(d)}{parts.map((p) => slot(d, p))}</div>)}
       </div>
     </div>
   );
   return (
-    <div className="cal-flag bleed">
+    <div className="cal-week">
       <div className="cal-grid cal-heads"><span />{days.map(dayHead)}</div>
       {bands.map((b) => <div className="cal-grid cal-bandrow" key={b.id}>{bandLink(b, { gridColumn: `${b.from + 2} / ${b.to + 3}` })}</div>)}
-      {parts.map((p) => <div className="cal-grid cal-stripe" key={p.id} style={partColours(p)}>{partName(p)}{days.map((d) => slot(d, p))}</div>)}
+      {parts.map((p) => <div className="cal-grid cal-partrow" key={p.id}>{partName(p)}{days.map((d) => slot(d, p))}</div>)}
     </div>
   );
 }
 
-/** A phone: seven days to pick from, then the chosen day's stripes. */
+/** A phone: seven days to pick from, then the chosen day's parts. */
 export function Day({ days, day, pick, ...s }: Shared & { days: string[]; day: string; pick: (day: string) => void }) {
   const map = daysMap(s.posts, s.tz), { parts } = useParts([day], map, s.tz);
   return (
@@ -106,12 +106,12 @@ export function Day({ days, day, pick, ...s }: Shared & { days: string[]; day: s
           </button>); })}
       </div>
       <h2 className="cal-dayname-long">{fmtDayLong(day).replace(/,? \d{4}$/, "")}{day === localDate(s.now, s.tz) && ", today"}</h2>
-      <div className="cal-flag cal-one bleed">
+      <div className="cal-week cal-one">
         {parts.map((part) => {
           const list = (map.get(day) ?? []).filter((p) => partIdOf(p, s.tz) === part.id), over = slotOver(day, part.id, { projectTz: s.tz, now: s.now });
           return (
-            <section key={part.id} className={`cal-slot ${over ? "cal-past" : ""}`} style={partColours(part)}>
-              <div className="cal-slothead"><h3 className="cal-partname">{part.name}</h3>{!over && <Add day={day} part={part} only={s.only} add={s.add} word />}</div>
+            <section key={part.id} className={`cal-slot in-${part.id} ${over ? "cal-past" : ""}`}>
+              <div className="cal-slothead"><h3 className="cal-partname"><Dot part={part} />{part.name}</h3>{!over && <Add day={day} part={part} only={s.only} add={s.add} word />}</div>
               <Items list={list} part={part} day={day} {...s} />
             </section>
           );

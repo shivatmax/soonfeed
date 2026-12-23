@@ -2,435 +2,188 @@
 
 ## Concept
 
-**The sky is the interface. Every hour has a colour, and every post wears the sky of the minute it goes out.**
+**A quiet desk by a window.** Someone who opens Soonfeed for the first time should know where they are, what needs them, and where to
+press, without learning anything first. The posts are the interesting part, so the app around them stays plain. Outside the window is a
+soft sky that follows the time of day, because time is what Soonfeed is about.
 
-Soonfeed shows your feed before it happens, so the screen is a sky you can move through. The top of every screen is a flat, cut-paper
-sky: rings of colour round a sun or moon, two hills, and the ground you work on. At 08:45 it is coral, at noon blue and green, at 18:30
-purple with a red sunset. You learn the colours without being told: a purple stripe is evening, wherever you see it.
-
-Three rules keep a very colourful app easy to read:
-1. **Colour is place and time, never a button.** The only button colour is sun yellow, and it means "your turn". One per screen.
-2. **Strong colour is a whole filled shape** (sky, stripe, stamp). Words sit on plain paper or on one flat colour with a fixed text colour.
-3. **The sky shrinks as the work gets closer.** Tall on Today and Then, short on Calendar, Campaigns, Ideas, Library, thin on Write and Settings.
+Five rules decide everything else:
+1. **White cards on one soft sky.** The sky is the only picture. It is pale, it moves slowly, and every word on it stays easy to read.
+2. **Colour says something or it is not there.** Blue: press this, you are here, planned. Amber: needs you. Green: done. Red: a problem.
+3. **One filled button per screen.** It is the next thing to do. Everything else is outlined, tinted or plain words.
+4. **Every place has its name at the top**, the same word as in the menu, one line about it, and its main button at the right.
+5. **Say it once.** If a row says it, the heading does not. Extra actions live in the `⋯` menu.
 
 Soonfeed belongs to no product: the open project shows only as its name and one colour dot.
 
----
-
 ## Tokens
 
-All sky maths is in `web/src/lib/sky.ts` (hour keyframes mixed in OKLab). It writes the changing colours to `:root`; fixed ones are in
-`web/src/styles/tokens.css`. No other file has a hex value, except platform previews and marks.
+All in `web/src/styles/tokens.css`. No other file has a colour value, except platform previews and marks, the card templates, the ten
+project colours, the sky (`web/src/lib/sky.ts`, `web/src/shell/backdrop.css`) and the small light and dark pictures in Settings.
 
-### Fixed colours
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--ink` | `#1B1238` | `#FFF8EC` | text, small dark buttons, chosen tab |
-| `--ink-2` | `#4F4272` | `#C9BDE6` | second text |
-| `--edge` | `#7A6C9C` | `#8F80B8` | outline of anything you press or type in (3:1) |
-| `--rule` | ink at 15% | paper at 18% | dividers, decoration only |
-| `--tint` | ink at 8% | paper at 11% | hover, quiet beds; ink text only |
-| `--sun` / `--on-sun` | `#FFD42E` / `#1B1238` | same | your turn: main button, "Needs you", counts |
-| `--sun-ledge` | `#A86A00` | `#7A4B00` | the 5px ledge under the main button |
-| `--plan` / `--on-plan` | `#C9BDF6` / `#1B1238` | `#4B3F7C` / `#FFF8EC` | planned, handed over |
-| `--bad` / `--bad-bg` | `#A3123A` / `#FFE1E6` | `#FF9DB4` / `#4A1530` | missed, errors, over the limit |
-| `--warn` | `#7A4300` | `#FFC94A` | gentle warnings, always with an icon |
-| `--focus` | `#1B1238` | `#FFD42E` | 3px ring, 3px away |
-| `--paper` / `--night` | `#FFF8EC` / `#1B1238` | same | never change: text on dark or light art |
+| `--ground` | `#F6F7F9` | `#14171C` | behind the sky, before it is drawn |
+| `--surface` | `#FFFFFF` | `#1D2128` | cards, menu, fields |
+| `--sunken` | `#F1F3F6` | `#181B21` | quiet beds, disabled buttons |
+| `--past` | `#E9EBEF` | `#181B21` | days and hours that are over; open slots are always lighter or tinted |
+| `--ink` / `--ink-2` | `#1F2733` / `#4B5565` | `#E9ECF1` / `#A8B1BF` | text / second text |
+| `--rule` | `#E2E6EC` | `#2E343E` | card borders and dividers |
+| `--line` | `#CBD2DC` | `#464E5C` | outline of quiet buttons, which also have words |
+| `--edge` | `#828C9B` | `#757F90` | outline of fields and choices (3:1) |
+| `--tint` | ink at 5% | paper at 7% | hover |
+| `--glass` | white at 72% | card colour at 72% | the menu, so the sky shows through a little |
+| `--accent` / `--on-accent` | `#2563C4` / `#FFFFFF` | `#82B1FF` / `#0F1826` | the main button, a switch that is on, focus |
+| `--accent-bg` / `--accent-ink` | `#E8F0FC` / `#1C4F9F` | `#22314A` / `#B1CFFF` | the open place, soft buttons, planned |
+| `--good`, `--warn`, `--bad`, each with `-bg` | green, amber, red | same, lighter | posted and passed, needs you, missed and errors |
+| `--part-…` | five soft colours | same, deeper | the dot beside a part of the day in the calendar, and at 11% the colour of its row |
 
-### Colours that follow the hour (set by `sky.ts`)
-`--ring1`…`--ring6` rings, nearest the sun first · `--back`, `--front` hills (`--front` is also the phone bar and the tablet rail, with
-`--paper` text) · `--ground` page · `--surface` cards (white by day; in dark, lifted from the ground) · `--sunken` · `--on-sky`,
-`--on-sky-inv` text on the sky (ink from 06:00 to 18:00 in light, else paper).
+### The sky
+`web/src/lib/sky.ts` has eight hours with five colours each (top, middle, horizon, two hills), light and dark, and mixes the hours between.
+`web/src/shell/Backdrop.tsx` paints it behind every screen: a pale blue noon, a peach sunset, a lavender night with a moon and a few
+stars. The sun and moon cross the right half, clear of the titles on a wide screen; on a phone they can pass behind one, pale enough to read over. It follows the clock of the open project; in Feed it follows the moment you slide to.
+To change the sky, change the colours in `sky.ts`; the tests say when a word would get hard to read.
 
-`hourColour(h)` gives one colour per hour, for the ribbon, stamps and the lines in Campaigns. Never put text straight on the ribbon.
+`web/src/theme.test.ts` checks every text pair (4.5:1) in both themes, also on the sky and hills at every five minutes of the day, and
+every outline that matters (3:1).
 
-### Parts of the day (calendar stripes)
-| Part | Hours | Light | Dark |
-|---|---|---|---|
-| Morning | 05 to 11 | `#FF9D94` | `#8E2F48` |
-| Midday | 11 to 15 | `#5AC8F2` | `#0B5F86` |
-| Late afternoon | 15 to 18 | `#FFA23F` | `#94430C` |
-| Evening | 18 to 22 | `#A92D83` | `#6A1F66` |
-| Night | 22 to 05 | `#2B2F7E` | `#23266A` |
-
-### Which sky a screen has
-| Screen | Hour | Sun shows |
-|---|---|---|
-| Today, Calendar | now | the time |
-| Then | the moment you slid to | that time |
-| Write | when the post goes out (now if no time) | that time |
-| One campaign | its next post | that time |
-| Ideas | always 06:36, dawn | nothing |
-| Library | always noon | nothing |
-| Campaigns list | always 16:48, golden hour | nothing |
-| Settings, Projects | always 20:00, dusk | nothing |
-
-A sky without a real time never shows a clock, so it never lies. This also makes each place recognisable at a glance.
-
-`web/src/theme.test.ts` checks every text pair (4.5:1) and every outline (3:1), in both themes, at every quarter of an hour.
-
-### Post states: icon + word + shape, never colour alone
-`Draft` pencil, dashed outline · `Needs you` question mark, sun fill · `Approved` tick, ink outline · `Planned` clock, lilac fill ·
-`Handed over` arrow, lilac fill, ink outline · `Posted` tick, ink fill · `Missed` "!", red outline and pale red fill ·
-`Set aside` line, tint fill. "Planned" is deliberate: nothing publishes by itself.
+### Post states: icon and word, never colour alone
+`Draft` pencil · `Needs you` question mark, amber · `Approved`, `Planned`, `Handed over`: tick, clock, arrow, blue · `Posted` tick, green ·
+`Missed` "!", red · `Set aside` line, grey. "Planned" is deliberate: nothing publishes by itself.
 
 ### Type
-Self-hosted woff2 (works offline, sends nothing to a font CDN). Bricolage Grotesque has a width axis: big words are bold and narrow.
+One typeface, Atkinson Hyperlegible Next, made for easy reading; its Mono for file names and commands. Self-hosted, so it works offline.
+Page title 30/38 (26/32 on a phone), section 20/26, card title 16/22, all at 650. Body 16/24. Small 14/20. 13px only for badges, counts and
+the bar. Sentence case everywhere. Previews use the platform's own fonts, not these. Cards
+and videos keep Bricolage Grotesque for their big words (`soonfeed/video/page.py`), so it ships too.
 
-| Role | Family | 1440 | 820 | 375 | Weight / width |
-|---|---|---|---|---|---|
-| display, tall sky | Bricolage | 72 | 56 | 40 | 800 / 80% |
-| display, short sky | Bricolage | 52 | 44 | 34 | 800 / 80% |
-| title (h2) | Bricolage | 30 | 28 | 25 | 800 / 84% |
-| heading (h3) | Bricolage | 19 | 19 | 18 | 700 / 90% |
-| body | Atkinson Hyperlegible Next | 16/24 | 16/24 | 16/24 | 400 |
-| label, button | Atkinson Next | 15 to 17 | | | 600 to 700 |
-| small (floor) | Atkinson Next | 14/20 | 14/20 | 14/20 | 400 |
-| clock times | Bricolage | as heading | | | 800 / 86% |
+### Space and shape
+- Space: 4, 8, 12, 16, 24, 32, 48, 72. Page padding `--pad`: 16 phone, 24 tablet, 40 desktop. Content is at most 1240 wide.
+- Radius: 8 fields and pictures · 10 buttons · 12 cards · 16 sheets · round for badges.
+- Flat. A shadow (`--lift`) only on things that float: a dragged post, a menu, a sheet, a toast.
+- Buttons: `main` filled, `soft` tinted, `quiet` outlined, `plain` words only, `danger`.
+- Breakpoints: under 700 phone, 700 to 1279 tablet, 1280 and up desktop.
 
-Sentence case everywhere. No tracked capitals. 13px only inside the phone bar and count dots. Previews do not use these fonts.
+## The menu
 
-### Space, shape, elevation
-- Space: 4, 8, 12, 16, 24, 32, 48, 72. Page padding `--pad`: 20 phone, 28 tablet, 48 desktop.
-- Radius: 12 posts and fields · 18 cards · 26 sheets · pill for buttons, tabs, states.
-- Flat. No shadows except things that float (dragged post, menu, sheet, toast). The main button has a solid 5px ledge.
-- Cards have no outline: they are paper on coloured ground. No card inside a card.
-- Breakpoints: `<700` phone, `700-1099` tablet, `>=1100` desktop. Content max 1536.
-
-## Shell
-
-Places: **Today, Ideas, Calendar, Then, Campaigns, Library**. One list, three shapes.
+Places: **Today, Calendar, Feed, Ideas, Campaigns, Library, Settings**. One list in `web/src/shell/Shell.tsx`, three shapes.
 
 ```
-1440  (o) Acorn v   [Today 2] Ideas Calendar Then Campaigns Library              search  [+ New post]
-      Read this one before 18:30                                          ring ring ( 16:40 ) ring
-      "Your notes work on a plane" goes to LinkedIn today.
-      [Read and approve]  See my feed later
-      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ hills ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-      page on the ground colour
-
-820   96px rail on the left in the hill colour, icon over word; sky and page beside it
-375   top: project, search, + ; bottom bar in the hill colour: Today, Calendar, Then, Ideas, More
+1440  ┌ Acorn        v ┐   Today                                   [Open post kit] [See my feed later]
+      │ Search      ⌘K │   Post "Acorn 1.0 is out" on LinkedIn at 21:30.
+      │ + New post     │
+      │ Today        4 │   Needs you (4)                                Got an idea?
+      │ Calendar       │   ┌ in Thu 24 Dec 22:30                 ┐      [ One feature or moment ] [Add]
+      │ Feed           │   │ Thread: how search works     [Open] │
+      │ Ideas          │   └─────────────────────────────────────┘      Numbers to add
+      │ Campaigns      │
+      │ Library        │
+      │ Settings       │
+      └────────────────┘
+820   an 88px rail, icon over word; project, search and New post in a bar on top
+375   project, search and + on top; a bar at the bottom: Today, Calendar, Feed, Ideas, More
       (More is a sheet: Campaigns, Library, Settings, projects, light or dark)
 ```
-- The headline and the main action of a screen live in the sky (`<SkyHead>`). The page below starts with the work.
-- On desktop the top row stays, and takes the hill colour once you scroll.
-- The sun is a button wherever it shows a time: it opens Then at that time.
-- Sky height, all in: tall about 340px desktop, 320 phone; short 210 / 190; thin 170 / 150.
-- Settings is in the project menu (desktop, tablet) and under More (phone).
+Each screen starts with `<PageHead>`: name, one line, main button, and a way back where there is one step up (Write, one campaign).
+The amber count on Today is how many posts need you.
 
 ## Screens
 
-The drawings show structure and behaviour. Colour, type and shape come from the sections above: each screen's title and main action sit in
-the sky, and "time bar" below now means the sun and the hour ribbon.
+### Today
+What needs you, then the next two days, then three small things at the side: a place for an idea, running jobs, and one post whose
+numbers are due. The first thing to do has the filled button. When a post is due within a day, the line under the title says so and its
+button is at the top. A failed load says what failed and offers "Try again"; it never shows as empty.
 
-What each screen paints:
-- **Today**: tall sky with the one thing to do. "Needs you" rows carry a stamp (the sky of their minute). "Next 48 hours" is a painted line
-  of hours with posts standing on it.
-- **Calendar**: a flag. Rows are the parts of the day as full-width colour stripes, columns are days, posts are white cards. LinkedIn and X
-  share the rows; the mark and the filter tell them apart. Empty stripes are thin. Tablet: days down, parts across. Phone: a day strip, then
-  that day's stripes. Month: one small bar per post in the colour of its hour.
-- **Then**: the sun rides arches, one per day, across the sky; under it the hour ribbon with a stop for each post. Phone: the ribbon is fixed
-  above the bottom bar with "earlier" and "next" thumb buttons.
-- **Campaigns**: a line of painted hours with posts as stops and the days between them as buttons.
-- **Ideas**: dawn; ideas are paper cards in a loose grid. **Library**: noon; files keep their real shape. **Write**: thin sky, white desk.
+### Calendar
+Views: **Week**, **Month**, **List**. The week is one white sheet: days across, parts of the day down, each with a name and a dot. A part
+without posts stays thin. Each row has a breath of its hour's colour. Past time is grey. Unscheduled posts sit above it, or below when there are none. On a tablet days run
+down. On a phone there is a strip of seven days, then that day.
 
-### 1. Calendar
-Views: **Week** (default), **Month** (overview), **List**. Week has days across and parts of the day down. Posts sit in
-their part, ordered by time (not placed to the pixel by hour, so nothing overlaps); the time is printed on each.
+Dragging changes day and time, never platform. The cell under the pointer says where the post will land; past time refuses. A drop keeps
+the clock time and shows a toast with Undo. Everything a drag can do is also in the post's `⋯` menu.
 
-```
-1440
- 14 to 20 Dec  ‹ Today ›     [Week|Month|List]   [All|LinkedIn|X]
-          Mon 14    Tue 15    Wed 16 ┃now  Thu 17    Fri 18    Sat 19   Sun 20 │ Unscheduled (3)
- in     ┌───────┐            ┌──────┃┐              ┌───────┐                  │ ┌┄┄┄┄┄┄┄┐
-        │▣ 09:30│     +      │▣ 09:3┃0│     +        │▣ 10:00│                  │ ┆ Draft ┆
-        │Hook…  │            │Hook… ┃ │              │Hook…  │                  │ └┄┄┄┄┄┄┄┘
-        │Posted │            │Needs ┃you             │Planned│                  │
-        └───────┘            └──────┃┘              └───────┘                  │
- X        ┌─────┐    ┌─────┐        ┃       ┌─────┐                            │
-          │11:00│    │16:00│        ┃       │09:00│ ⚠ 40 min apart             │
- Campaign ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ "Spring launch" 1 to 4 of 6 ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
+### Feed (address `/then`)
+Both feeds as they will be at the moment you pick. A plain line of days with a mark for each post and a handle to slide; buttons for the
+previous and next post; a date and time field; "Back to now". Newest first, ages counted from that moment. Drafts only when "Include
+drafts" is on, marked outside the post. The address keeps the time. On a phone the line is fixed above the bar, with Earlier and Next
+beside it. Read only, and it says that nothing here posts.
 
-768  (3 to 4 days visible, horizontal snap; unscheduled is a bottom drawer)
- ‹ Today ›                         [Week|Month|List]
-        Tue 15       Wed 16       Thu 17
- in               ┌─────────┐
-                  │▣ 09:30  │        +
-                  └─────────┘
- X     ┌───────┐                 ┌───────┐
-       │16:00  │                 │09:00  │
- [ Unscheduled (3) ▴ ]
+### Write
+Words on the left, the preview in the middle, at the right when it goes out and what the checks say. Options A, B and C are buttons in one
+row; "Why" is a drawer. On a phone "Words" and "How it looks" are two tabs, with the time and main button fixed at the bottom.
 
-375  (day strip + one day's list; no drag required)
- ‹ Dec ›                [Day|Month]
-  M    T    W   [T]   F    S    S
-  ••   •    •    •    •              <- dot count = posts; accessible name says it
- Thursday 17
- 09:00  X         Hook line here…        Planned   [⋯]
- 10:00  LinkedIn  Hook line here… ▣      Needs you [⋯]
- + Add at a time
-```
-Drag changes time and day, never platform. While dragging: target cell gets a 4px outline and reads "Thu 17, 09:30"; past days are
-hatched and refuse. Drop keeps the clock time (month, week) and opens a small time popover only if it breaks a cadence rule.
-Toast: "Moved to Thu 09:30. Undo". Every post's `⋯`: Move to…, Earlier 30 min, Later 30 min, Next good slot, Duplicate, Unschedule.
+**Previews are foreign to the app.** They keep LinkedIn and X colours, system font, shapes and link blue, in the platform's own light or
+dark. No app token or font inside. No invented likes, views or follower counts. Where the text folds is approximate, and it says so.
 
-### 2. Post editor (Write)
-Left: the words. Right: the feed, sticky. Options A/B/C are tabs; revisions are a stepper; "Why" (evidence, risks,
-hypothesis, refs) is a drawer so it never pushes the writing down.
+### Campaigns
+The list shows each campaign as a row of days with its posts. One campaign is a list of posts in order, with the days between them as
+buttons, and the chosen post's preview beside it. Changing a gap says how many posts will move first, and can be undone. Moving every
+post, renaming, saving as a template and deleting are in `⋯`.
 
-```
-1440
- ‹ Calendar   Spring launch, post 2      [A ★|B|C]  Compare    Thu 09:30 ▾   [Approve]
- ┌ Write ─────────────────────┐  ┌ Preview  [LinkedIn|X] [Phone|Desktop] ───────────┐  Why ▸
- │ LinkedIn        812/3,000  │  │   (neutral platform card)                        │
- │ [ text…                  ] │  │   avatar, name, headline                         │
- │ Media  [▣][+]  alt text    │  │   text …see more                                 │
- │ First comment              │  │   media                                          │
- │ [ link goes here         ] │  │   Like Comment Repost Send                       │
- │ X                  241/280 │  │   └ first comment, "Author"                      │
- │ [ post 1                 ] │  │                                                  │
- │ [ post 2                 ] + │                                                  │
- │ Replies [ … ] +            │  └──────────────────────────────────────────────────┘
- │ Checks: 1 warning          │   revision ‹ 3 of 4 ›
- └────────────────────────────┘
-768   [Write | Preview] segmented, one pane at full width; Why is a bottom sheet; action bar fixed at bottom.
- [Write|Preview]                     Thu 09:30 ▾
- [ full-width pane                              ]
- [ Why ]                              [Approve]
-375
- ‹  Post 2            ⋯
- [Write|Preview]  [A|B|C]
- LinkedIn 812/3,000
- [ text … grows, no inner scroll ]
- [▣][+]   First comment ▸   Replies ▸
- ────────────────────────────
- Thu 09:30 ▾        [Approve]          <- sits above the keyboard (visualViewport)
-```
-After Approve, the action bar becomes the **post kit**: Copy text, Copy image, Open composer, Copy first comment,
-Paste the link to log. Each step ticks when done. Approve is blocked while the lint has hard findings, with the reason beside it.
+### Ideas
+One field first. Then your ideas, then what is new on your topics, at most three cards in a row.
 
-**Preview rules (neutral zone).** The previews keep LinkedIn and X colours, system font, radius, icons and link blue, in the
-platform's own light or dark theme (a toggle, independent of the app theme). No app tokens or fonts inside.
-The app's frame stops at a 16 px gutter. No invented likes, views or follower counts. X counter is weighted (URL 23,
-emoji 2; use `twitter-text` or equivalent). The "see more" fold is approximate and says so. Each X thread post has its own counter.
+### Library
+Four tabs under one title: Files, Make, Memory, Evidence. Files keep their real shape. The main button follows the tab.
 
-### 3. Sequence (Campaigns)
-A campaign is one line through days. Nodes are posts; the gaps are labelled and editable ("+2 days").
-
-```
-1440
- Spring launch        15 to 24 Dec    4 of 6 ready          [Shift all…]  [+ Post]
- Day 1        +1 day        Day 2        +2 days       Day 4                Day 6
- ╭─────╮───────────────────╭─────╮─────────────────────╭─────╮─────────────╭┄┄┄┄┄╮
- │ in ▣│                   │ X ▣ │                     │ in ▣│             ┆ X   ┆
- │Teaser│                  │Demo │                     │Story│             ┆ Ask ┆
- │Posted│                  │Planned                    │Needs you          ┆Draft┆
- ╰─────╯                   ╰─────╯                     ╰─────╯             ╰┄┄┄┄┄╯
- [ selected post: inline preview below, "Open" goes to Write ]
-
-768   the line turns vertical; preview opens as a side sheet
- Day 1  ●─ [in ▣ Teaser      Posted   ]
-        │  +1 day
- Day 2  ●─ [X  ▣ Demo        Planned  ]
-
-375
- Spring launch   4 of 6 ready      ⋯
- Day 1  Tue 15
-  │ [▣ LinkedIn 09:30  Teaser  Posted ⋯]
-  │  +1 day  ▾
- Day 2  Wed 16
-  │ [▣ X 16:00  Demo  Planned ⋯]
-```
-Changing a gap moves every later post and says how many before doing it, with Undo. Reorder by drag or "Move earlier/later".
-
-### 4. Then (future feed)
-The time bar pulls down. The whole sky and ground take the colours of that hour and the headline says **"Showing Fri 18 Dec, 12:00. Planned posts are
-shown as if posted."** with **Back to now**. Read only.
-
-```
-1440
-      ╭──────────────────────── Fri 18 Dec  12:00 ───────────────────────────╮
-      │ Mon 14 ──▮───▮──┃now──▮────▮──◉────────▮──────────▮────── Sun 27     │   ▮ = a post (stops)
-      │        ‹ previous post            [date and time…]     next post ›   │
-      ╰──────────────────────────────▁▁──────────────────────────────────────╯
-   LinkedIn on Fri 12:00                        X on Fri 12:00
-   ┌ preview, "2h" ┐  New                       ┌ preview, "20h" ┐
-   └───────────────┘                            └────────────────┘
-   ┌ preview, "2d" ┐                            ┌ thread, "3d"   ┐
-
-768   scrubber full width; the two feeds side by side at 360 px each
-375
- ╭ Fri 18  12:00 ────────╮
- │ ──▮──▮──◉────▮─────── │
- │ ‹ post   [time]  post ›│
- ╰───────────────────────╯
- Showing the future. [Back to now]
- [LinkedIn 3 | X 5]
- [ preview column, full bleed ]
-```
-Newest first; ages are computed from the chosen time. Drafts are hidden unless "Include drafts" is on (marked "Draft" outside
-the preview card). The scrubber snaps to posts, moves freely between them, and the URL keeps the time.
-
-### 5. Today
-One answer first: what to do now. No stat row.
-
-```
-1440
- Post the X demo at 16:00.                                   (sun) 
- [Open post kit]
- Needs you (2)                                  Next 48 hours
- ▣ Teaser, pick A, B or C        [Pick]         16:00  X         Demo       Planned
- ▣ Story, 1 lint warning         [Fix]          Wed 09:30 LinkedIn Story    Needs you
- Measure                                        Idea  [ one feature or moment…      ][Add]
- 24 h numbers for Tuesday's post [Log]          Job: writing drafts, 40 s  
- LinkedIn median 1,104 views over 14 posts. Playbook updated 2 days ago.
-
-768   one column: headline, Needs you, Next 48 hours, Measure, Idea
-375
- Post the X demo at 16:00.
- [Open post kit]
- Needs you (2)
- [▣ Teaser      Pick ›]
- [▣ Story       Fix  ›]
- Next 48 hours …
-```
-The headline falls back to "Pick an option for Teaser." then "Nothing due. Next post Thursday 09:30." A failed load says what
-failed and offers "Try again"; it never shows as empty. (Numbers above are sample layout; real ones come from the DB.)
-
-### 6. Library, playbook, evidence
-```
-1440
- Library   [Assets|Playbook|Evidence]                    [Search…]  [Images|Video|All]
- ┌──┐┌────┐┌───┐┌──┐┌─────┐   justified rows,             ┌ Inspector ─────────┐
- └──┘└────┘└───┘└──┘└─────┘   real aspect ratios          │ preview, alt text, │
- ┌─────┐┌──┐┌────┐            nothing cropped             │ prompt, used in 2  │
-                                                          └────────────────────┘
- Playbook:  contents (240) | rules, 68ch measure | "evidence for this rule" margin
- Evidence:  table: claim, n, platform, strength (tentative/solid), source links
-768   2 to 3 per row; inspector is a side sheet; playbook contents collapse to a menu
-375   2 per row; inspector is a bottom sheet; evidence table becomes stacked rows (claim first)
-```
-Every playbook rule links to its evidence with n and the "tentative" word kept.
+### Settings and the first screen
+Settings is a column of panels with a short list of them at the side. The first screen is your projects, a form with two fields, and
+three numbered steps that say how Soonfeed works.
 
 ## Components
 
-States for every control: default, hover, `:focus-visible`, pressed, disabled. Extra states listed.
-
-| Component | Extra states | Semantics and keys | Pattern | Code |
-|---|---|---|---|---|
-| Sun | clock, no clock, sliding | button, "It is 16:40. See your feed later" | subject | own |
-| Time scrubber | snapped, between, past, future | `role=slider`, `aria-valuetext` "Friday 18 December, 12:00"; arrows 15 min, Shift 1 day, PageUp/Down previous/next post; click track to jump; typed date field | Contentstack Timeline, Sanity Content Releases, WCAG 2.5.7 | own; native `datetime-local` |
-| Post chip | draft, needs you, approved, planned, posted, missed, dragging, selected, saving, save failed | article with a button to open and a `⋯` button | Mixpost, Atlassian drag and drop | own |
-| Lane / day column | today, past (hatched), drop target, refused | labelled list | Mixpost, Buffer | own |
-| Move menu | | `popover` attribute; arrows, Esc; live-region message; focus returns | Atlassian drag and drop, WCAG 2.5.7 | native |
-| Drag layer | lifted, over, dropped, cancelled (Esc) | Pointer Events; touch starts after 300 ms hold | Mixpost | own, or Pragmatic drag and drop (Apache-2.0) |
-| Segmented control | selected | radio group, arrows | Component Gallery | native radios |
-| Editor field | filled, over limit, lint hard, lint soft, saving, saved | label, `aria-describedby` counter; announce at 20 left and over | X and LinkedIn help pages | native textarea |
-| Thread stack | one, many, reorder | group per post; Cmd+Enter adds | Typefully | own |
-| Media slot | empty, uploading, ready, video, missing alt | button; alt field required to approve | | own |
-| LinkedIn / X preview | folded, expanded, media, thread, dark | article, non-focusable fake actions (`aria-hidden`) | LinkedIn and X themselves | own |
-| Option tabs, compare | picked, recommended (star + "Recommended") | tabs; 1/2/3 | | own |
-| Post kit | step todo, done, copy blocked | ordered list | | own |
-| Gap label | editing, moves N posts | button opens popover with a number field | Loops, Customer.io | own |
-| Toast | with Undo, error stays | `role=status`; errors inline, not only toast | Atlassian drag and drop | own |
-| Sheet / dialog | | `<dialog>` | | native |
-| Empty / loading / error | skeleton of the real shape | says cause and next step | Primer, Carbon | own |
-
-### Third-party code and licences (checked 2026-12-22)
-| Library | Licence | Verdict |
+| Component | States beyond the usual | Semantics and keys |
 |---|---|---|
-| Pragmatic drag and drop | Apache-2.0 | ok, optional |
-| SortableJS | MIT | ok for thread and campaign lists only |
-| Rare UI | MIT + Commons Clause + visible credit link; no reselling components | skip (React; extra duty) |
-| Beautiful UI | site states MIT | React; its approval card is an idea only |
-| Mixpost, Postiz | AGPL-3.0 | read only, copy nothing |
-| Fonts named above | SIL OFL | self-host, licence in `LICENSES/OFL-1.1.txt` |
+| Time line in Feed | snapped, playing | `role=slider`, spoken value "Friday 18 December, 12:00"; arrows 15 min, Shift 1 day, PageUp and PageDown previous and next post; a typed date field does the same |
+| Post chip | each post state, dragging, refused, saving | a button to open and a `⋯` button |
+| Menu | | `role=menu`; arrows, Esc; focus returns |
+| Segmented control | selected | native radio buttons |
+| Editor field | over the limit, saving, saved | label and a counter joined by `aria-describedby` |
+| Sheet | | native `<dialog>` |
+| Toast | with Undo; errors stay | `role=status` |
+| Empty, loading, failed | | says why and what to do next |
 
-Built with React, TypeScript and plain CSS; native `<dialog>` and `popover` where they fit.
+Drag and drop: Pragmatic drag and drop (Apache-2.0). Fonts: SIL OFL, licence in `LICENSES/OFL-1.1.txt`. Mixpost and Postiz (AGPL-3.0) were
+read for ideas only; no code was copied.
 
 ## Motion
 
-| Move | Time | Curve |
-|---|---|---|
-| press (main button sinks onto its ledge) | 100 ms | ease-out |
-| sky and ground change colour | 450 ms; 160 ms while sliding | linear |
-| sun moves to a new place | 700 ms; follows the finger exactly while held | `cubic-bezier(.22,1,.36,1)` |
-| menu, popover | 160 ms | same |
-| sheet, dropped post settling | 300 ms | same |
-| a post arriving in the future feed | 300 ms, 14px down | same |
-| approve: one ring bursts from the sun | 900 ms, once | same |
-| exit | 120 ms | ease-in |
+Press 100 ms, menus 140 ms, sheets and a dropped post 220 ms, all `cubic-bezier(.22,1,.36,1)`. A post arriving in the feed slides 8px in
+300 ms. Only `transform` and `opacity` move. The sky changes colour over 1.4 seconds, 0.45 while
+you slide in Feed, and is still the rest of the time. No loops, no pulsing, no hover scaling, no fades on page load. With `prefers-reduced-motion`
+nothing moves.
 
-- Animate `transform`, `opacity` and the registered sky colours only; never width or height, never `transition: all`.
-- No loops, no pulsing, no hover scaling, no fades on page load, no counting numbers.
-- `prefers-reduced-motion`: no movement and no burst; colours change in 150 ms.
-
-## Keyboard (Mac)
+## Keyboard
 
 | Keys | Action |
 |---|---|
-| `⌘K` | find a post, jump, run an action |
-| `G` then `T` `C` `W` `P` `L` | Today, Calendar, Write, Campaigns, Library |
-| `N` | new idea or post |
-| `T` | open or close Then |
-| `.` | jump to now |
-| `[` `]` | previous or next week (calendar), previous or next post (Then) |
-| `W` `M` `L` | week, month, list (in Calendar) |
-| Arrows | move focus between posts |
-| `⌥` + arrows | on a focused post: 30 min (left/right in day), 1 day (with Shift) |
-| `⋯` or `Shift+F10` | move menu |
-| `Enter` / `E` | open preview / edit |
-| `1` `2` `3` | option A, B, C |
-| `⌘Enter` | new thread post (in X field) |
-| `⌘⇧Enter` | approve (opens post kit; never posts) |
-| `P` | switch preview platform |
-| `⌘Z` | undo last move |
-| `Esc` | cancel drag, close layer, leave Then |
-| `?` | this list |
+| `⌘K` | find a post, go somewhere, do something |
+| `G` then `T` `C` `I` `P` `L` | Today, Calendar, Ideas, Campaigns, Library |
+| `T` | open or close Feed |
+| `.` | back to now |
+| `[` `]` | previous or next week (Calendar), previous or next post (Feed) |
+| `W` `M` `L` | week, month, list (Calendar) |
+| Arrows, `⌥` + arrows | move between posts, move the post: 30 min or 1 day |
+| Space, `Shift+F10` | peek at a post, its menu |
+| `⌘Z` | undo the last move |
+| `Esc` | cancel a drag, close a layer, leave Feed |
 
-Single-letter keys are off while typing, and can be turned off (WCAG 2.1.4). `G T` wins over `T` when `G` was just pressed.
+Single letters are off while you type.
 
-## Accessibility targets
+## Accessibility
 
-- WCAG 2.2 AA: text 4.5:1, large text and control boundaries 3:1, both themes, previews included where we control them.
-- Touch targets 44 x 44 px minimum (chip `⋯`, day strip, segmented items, scrubber thumb).
-- Every drag has a tap or menu path; every move is announced with old and new time.
-- Focus: 3px `--focus` ring, 3px away, never removed; on the sky it takes `--on-sky`, on the hill colour `--paper`.
-- State never by colour alone. Real buttons and links. Works at 200% zoom; no page sideways scroll at 375 (the ribbon scrolls inside itself).
-- Back button and shared URLs keep view, week, platform and Then time. Alt text on all content images.
+WCAG 2.2 AA. Text 4.5:1, outlines of fields and focus 3:1, both themes. Anything you press is at least 44px high. Every drag has a menu
+path, and every move is announced. Focus is a 2px blue ring. State is never colour alone. No sideways page scroll from 320px up. Back and
+shared links keep the view, week, platform and time.
 
 ## Voice
 
-Plain verbs: "Approve", "Move to Thursday", "Paste the link". Numbers only from the DB, with n. Gaps stay `[NEED: ...]`.
-Neutral sample data (Acorn, Alex). No em dashes or middle-dot chains in UI copy.
+Plain verbs: "Approve", "Move to Thursday", "Paste the link". Numbers only from the data, with how many posts they come from. Gaps stay
+`[NEED: ...]`. Sample data is neutral (Acorn, Alex).
 
-## Do / Don't
+## Don't
 
-Do: let the sky and the stripes be loud and the cards be quiet; give the next action the largest type; keep yellow for "your turn";
-say "planned" until a link is logged; keep previews foreign to the app's look; put the work within the first screen on a phone.
-Don't: gradients that blur (every edge is hard); a coloured button that is not yellow; grey boxes; outlines round everything; text on
-the hour ribbon; a clock on a sky that is not real time; tracked capitals; stat rows; mascots; sparkles; app colours inside previews.
-
-## Reference map
-
-No reference gives more than a third of the decisions.
-
-| Decision | Informed by | From the subject |
-|---|---|---|
-| Sky, sun, hour colours, stamps, a sky per place | | "see your feed before it happens" |
-| One pressing colour, barred from decoration | Bento, Slush, Family | |
-| Fixed text colour for every fill | Bento, Material 3 | |
-| White post cards on large colour | Buffer | posts must stay readable |
-| Hours as painted stripes and a line with stops | Structured, Tiimo | when a post goes out matters most |
-| Solid ledge under the main button | Duolingo | |
-| Next post as a dashed empty slot in the feed | Later | |
-| Tinted dark grounds, never pure black | Copilot Money | night sky |
-| One list of places in three shapes, sheets on phones | Material 3, Apple HIG, Primer | |
-| State by icon, shape, colour and word | Carbon | seven real states |
-| Slider with spoken time and keys | W3C ARIA practices | |
-| Timings, and "follow the pointer while held" | beUI, transitions.dev (numbers only, no code) | |
+A second filled button; a coloured panel or band; strong colour behind words; another picture as decoration; a sky that moves by itself; a title that is a sentence on
+a menu screen; rows of statistics; tracked capitals; app colours inside previews.
 
 ## Unverified
 

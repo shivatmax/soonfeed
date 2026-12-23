@@ -42,7 +42,7 @@ export function Improve({ postId, disabled, run }: { postId: number; disabled: b
           <form className="write-improve" onSubmit={(e) => { e.preventDefault(); if (wish.trim() && !busy && !disabled) void run(() => start.mutateAsync({ kind: "improve", input: { post_id: postId, wish: wish.trim() } })); }}>
             <Field label="What should be better?"><textarea className="input" rows={2} maxLength={1000} value={wish} onChange={(e) => setWish(e.target.value)} placeholder="Shorter, and start with the result" /></Field>
             <div className="write-row">
-              <Button type="submit" look="dark" disabled={!wish.trim() || busy || disabled || start.isPending}>Improve</Button>
+              <Button type="submit" look="soft" disabled={!wish.trim() || busy || disabled || start.isPending}>Improve</Button>
               {busy && <Button look="plain" onClick={() => cancel.mutate(last.id, { onError: toast.fail })}>Cancel</Button>}
             </div>
           </form>
@@ -79,7 +79,7 @@ export function Openings({ hooks, parts, platform, look, readOnly, onHooks, onUs
           <Preview platform={platform} look={look} foldOnly parts={parts.map((p, j) => (j === 0 ? { ...p, text: replaceFirstLine(p.text, shown) } : p))} />
           {!readOnly && (
             <div className="write-row">
-              <Button look="dark" disabled={shown === now} onClick={() => onUse(shown, now && !hooks.includes(now) ? [...hooks, now].slice(-12) : hooks)}>Use this opening</Button>
+              <Button look="soft" disabled={shown === now} onClick={() => onUse(shown, now && !hooks.includes(now) ? [...hooks, now].slice(-12) : hooks)}>Use this opening</Button>
               <Button look="plain" onClick={() => onHooks(hooks.filter((_, j) => j !== i))}>Remove from list</Button>
             </div>
           )}
@@ -166,7 +166,7 @@ export function Compare({ options, current, look, onUse, onClose }: { options: P
               {options.map((x, i) => <option key={x.id} value={x.id}>Option {LETTERS[i]}{x.why.recommended ? " (Recommended)" : ""}</option>)}
             </select>
             <Preview platform={o.platform} parts={o.parts} look={look} />
-            {(o.status === "idea" || o.status === "skipped") && <Button look="dark" onClick={() => onUse(o.id)}>Use this one</Button>}
+            {(o.status === "idea" || o.status === "skipped") && <Button look="soft" onClick={() => onUse(o.id)}>Use this one</Button>}
           </section>
         );
       })}</div>

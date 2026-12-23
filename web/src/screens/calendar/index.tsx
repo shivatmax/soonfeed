@@ -6,10 +6,10 @@ import { usePostActions, usePosts, useProject, useSequences, useSlug } from "@/l
 import { useMedia } from "@/lib/media";
 import { useNow } from "@/lib/now";
 import { isTyping } from "@/lib/shortcuts";
-import { type DayPart, hourOf, PARTS, partOf } from "@/lib/sky";
+import { type DayPart, hourOf, PARTS, partOf } from "@/lib/dayparts";
 import { addDays, fmtDayLong, fmtDayMonth, fmtMonth, localDate } from "@/lib/time";
 import type { Platform, Post } from "@/lib/types";
-import { SkyHead } from "@/shell/Sky";
+import { PageHead } from "@/shell/PageHead";
 import { Button, Empty, Failed, IconButton, Icon, Loading, PlatformMark, Segmented, useToast } from "@/ui";
 import { addMonths, byDay, daysMap, type Filter, isDay, listGroups, onCalendar, unscheduled, weekDays } from "./build";
 import { Card, cellKey, Drag, DropCell } from "./Card";
@@ -29,7 +29,7 @@ const one = <T extends string>(value: string | null, all: readonly T[]): T => (a
 export default function Calendar() {
   const slug = useSlug(), project = useProject(), posts = usePosts(), sequences = useSequences();
   const actions = usePostActions(), moves = useMove(), toast = useToast(), go = useNavigate(), now = useNow();
-  const phone = useMedia("(max-width: 699px)"), narrow = useMedia("(max-width: 1099px)");
+  const phone = useMedia("(max-width: 699px)"), narrow = useMedia("(max-width: 1279px)");
   const [params, setParams] = useSearchParams();
   const tz = project.data?.tz ?? "UTC", today = localDate(now, tz);
   const view = one<View>(params.get("view"), ["week", "month", "list"]);
@@ -105,7 +105,7 @@ export default function Calendar() {
   const columns = (): Columns => {
     if (view === "list") { const g = listGroups(shown, tz); return [[[...g.upcoming, ...g.waiting, ...g.posted].map((p) => p.id)]]; }
     if (phone) return [[[...(map.get(anchor) ?? []), ...tray].map((p) => p.id)]];
-    // a column is a day; in the week it is split by part of the day, so left and right stay in the same stripe
+    // a column is a day; in the week it is split by part of the day, so left and right stay in the same row
     if (view === "month") return [...[...map.keys()].sort().map((d) => [map.get(d)!.map((p) => p.id)]), [tray.map((p) => p.id)]];
     return [...days.map((d) => PARTS.map((part) => (map.get(d) ?? []).filter((p) => partIdOf(p, tz) === part.id).map((p) => p.id))), [tray.map((p) => p.id)]];
   };
@@ -156,7 +156,7 @@ export default function Calendar() {
   const ready = !!(posts.data && project.data);
 
   const add = (day: string, part: DayPart, platform: Platform) => {
-    // your own usual time if it falls in this stripe, else the stripe's
+    // your own usual time if it falls in this part, else the part's
     const t = Date.now(), usual = usualTime(all, platform, t), time = upcomingTime(day, partOf(hourOf(usual)).id === part.id ? usual : part.at, tz, tz, t), placed = placeOnDay(day, time, tz, tz);
     // late tonight there may be no half hour left: start it without a time
     const when = placed && placed.ms > t ? { local_date: placed.local_date, local_time: time, tz } : {};
@@ -165,18 +165,18 @@ export default function Calendar() {
   const openPost = (p: Post) => go(`/${slug}/write/${p.id}`);
   const openDay = (day: string) => change({ view: null, week: day });
 
-  const sky = (title: string, lead: string) => <SkyHead className="cal-sky" title={title} lead={lead} />;
+  const head = (title: string, lead: string) => <PageHead title={title} lead={lead} />;
   const error = posts.error ?? project.error;
-  if (error && !ready) return <div className="cal">{sky("Calendar", "Your posts by day and time.")}<Failed what="The calendar" error={error} retry={() => { void posts.refetch(); void project.refetch(); }} /></div>;
-  if (!ready) return <div className="cal">{sky("Calendar", "Your posts by day and time.")}<Loading rows={4} /></div>;
+  if (error && !ready) return <div className="cal">{head("Calendar", "Your posts by day and time.")}<Failed what="The calendar" error={error} retry={() => { void posts.refetch(); void project.refetch(); }} /></div>;
+  if (!ready) return <div className="cal">{head("Calendar", "Your posts by day and time.")}<Loading rows={4} /></div>;
 
   const [from, to] = [days[0]!, days[6]!];
-  const title = view === "list" ? "Calendar" : view === "month" ? fmtMonth(anchor)
+  const range = view === "month" ? fmtMonth(anchor)
     : `${from.slice(0, 7) === to.slice(0, 7) ? Number(from.slice(8)) : fmtDayMonth(from)} to ${fmtDayMonth(to)}`;
+  const emptyWeek = view === "week" && !days.some((d) => map.has(d));
   const count = view === "list" ? shown.length : view === "month" ? [...map].reduce((n, [d, l]) => n + (d.startsWith(anchor.slice(0, 7)) ? l.length : 0), 0) : days.reduce((n, d) => n + (map.get(d)?.length ?? 0), 0);
   const how = phone ? (view === "month" ? "Tap a day to see its posts." : "Use a post's menu to move it.") : view === "list" ? "Use a post's menu to move it." : "Drag one to move it.";
-  const lead = count ? `${count} ${count === 1 ? "post" : "posts"}${view === "list" ? "" : ` this ${view}`}. ${how}` : `No posts ${view === "list" ? "yet" : `this ${view}`}.`;
-  const emptyWeek = view === "week" && !days.some((d) => map.has(d));
+  const lead = emptyWeek ? "Every post, by day and time." : count ? `${count} ${count === 1 ? "post" : "posts"}${view === "list" ? "" : ` this ${view}`}. ${how}` : `No posts ${view === "list" ? "yet" : `this ${view}`}.`;
   const nextDay = [...map.keys()].sort().find((d) => d > to && d >= today);
   const unit = view === "month" ? "month" : "week";
   const groups = listGroups(shown, tz);
@@ -193,12 +193,13 @@ export default function Calendar() {
   return (
     <Drag.Provider value={{ post: all.find((p) => p.id === drag?.id) ?? null, over: drag?.over ?? null, copy: drag?.copy ?? false, ctx: { projectTz: tz, now } }}>
       <div className="cal" onKeyDown={onKey} onKeyUp={(e) => { if (e.key === " " && (e.target as Element).closest(".chip-open")) e.preventDefault(); }} onPointerOver={hover} onPointerLeave={unhover} onPointerDown={unhover}>
-        {sky(title, lead)}
+        {head("Calendar", lead)}
         <div className="cal-head">
           {view !== "list" && <div className="cal-nav">
             <IconButton label={`Previous ${unit}`} onClick={() => step(-1)}><Icon name="back" /></IconButton>
-            <Button look="quiet" onClick={goToday}>This {unit}</Button>
             <IconButton label={`Next ${unit}`} onClick={() => step(1)}><Icon name="next" /></IconButton>
+            <h2 aria-live="polite">{range}</h2>
+            <Button look="quiet" onClick={goToday}>Today</Button>
           </div>}
           <Segmented<View> label="View" value={view} onChange={(v) => change({ view: v === "week" ? null : v })} options={[{ value: "week", label: phone ? "Day" : "Week" }, { value: "month", label: "Month" }, { value: "list", label: "List" }]} />
           <Segmented<Filter> label="Platform" value={filter} onChange={(v) => change({ platform: v === "all" ? null : v })} options={[{ value: "all", label: "All" }, { value: "linkedin", label: phone ? <PlatformMark platform="linkedin" /> : "LinkedIn" }, { value: "x", label: phone ? <PlatformMark platform="x" /> : "X" }]} />
@@ -210,9 +211,9 @@ export default function Calendar() {
           </Empty>
         )}
 
-        {view === "week" && !phone && <>{trayBox}<Week slug={slug} days={days} sequences={sequences.data ?? []} down={down} {...slot} /></>}
+        {view === "week" && !phone && <>{tray.length > 0 && trayBox}<Week slug={slug} days={days} sequences={sequences.data ?? []} down={down} {...slot} />{!tray.length && trayBox}</>}
         {view === "week" && phone && <><Day days={days} day={anchor} pick={(d) => change({ week: d })} {...slot} />{trayBox}</>}
-        {view === "month" && <>{!phone && trayBox}<Month anchor={anchor} posts={shown} tz={tz} today={today} phone={phone} openDay={openDay} openPost={openPost} /></>}
+        {view === "month" && <>{!phone && tray.length > 0 && trayBox}<Month anchor={anchor} posts={shown} tz={tz} today={today} phone={phone} openDay={openDay} openPost={openPost} />{!phone && !tray.length && trayBox}</>}
         {view === "list" && (shown.length === 0 ? <Empty title="No posts yet">Start one with New post.</Empty> : <div className="cal-list">
           {([["Upcoming", groups.upcoming], ["Unscheduled", groups.waiting], ["Posted", groups.posted]] as const).map(([name, list]) => list.length > 0 && (
             <section key={name}><h2>{name}</h2>

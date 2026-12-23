@@ -1,6 +1,6 @@
 /** What may move, where it lands, and why not. Pure: no React, no server. Days are the project's, clock times the post's. */
 import { postMs } from "@/lib/data";
-import { hourOf, type PartId, PARTS, partOf } from "@/lib/sky";
+import { hourOf, type PartId, PARTS, partOf } from "@/lib/dayparts";
 import { addDays, dayDiff, fmtDay, localDate, localTime, wallToMs, zoneCity } from "@/lib/time";
 import type { Platform, Post } from "@/lib/types";
 

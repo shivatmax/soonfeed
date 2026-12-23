@@ -43,7 +43,7 @@ function AddLink({ onClose }: { onClose: () => void }) {
       <form className="lib-gold" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <Field label="Web address" hint="A post, article or discussion worth learning from."><input className="input" type="url" required placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} /></Field>
         {problem && <p className="lib-bad" role="alert">{problem}</p>}
-        <Button type="submit" look="dark" disabled={busy || !url.trim()}>{busy ? "Adding" : "Add link"}</Button>
+        <Button type="submit" look="soft" disabled={busy || !url.trim()}>{busy ? "Adding" : "Add link"}</Button>
       </form>
     </Sheet>
   );
@@ -62,14 +62,14 @@ function Claim({ s }: { s: Source }) {
 }
 
 export default function Evidence() {
-  const slug = useSlug(), narrow = useMedia("(max-width: 1099px)"), [adding, setAdding] = useState(false), [params, setParams] = useSearchParams();
+  const slug = useSlug(), narrow = useMedia("(max-width: 1279px)"), [adding, setAdding] = useState(false), [params, setParams] = useSearchParams();
   const site = params.get("site") ?? "", topic = params.get("topic") ?? "";
   const q = useQuery({ queryKey: ["p", slug, "sources"], queryFn: () => api<Source[]>(projectPath(slug, "/sources?limit=2000")), retry: false });
   const set = (key: string, value: string) => setParams((p) => { const n = new URLSearchParams(p); if (value) n.set(key, value); else n.delete(key); return n; }, { replace: true });
 
   const head = (add: boolean) => (
     <>
-      <LibHead tab="evidence">{add && <Button onClick={() => setAdding(true)}><Icon name="plus" size={20} />Add a link</Button>}</LibHead>
+      <LibHead>{add && <Button onClick={() => setAdding(true)}><Icon name="plus" size={20} />Add a link</Button>}</LibHead>
       {adding && <AddLink onClose={() => setAdding(false)} />}
     </>
   );

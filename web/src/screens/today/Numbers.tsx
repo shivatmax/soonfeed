@@ -13,7 +13,22 @@ const MAIN = [["impressions", "Impressions"], ["reactions", "Reactions"], ["comm
 const MORE = [["clicks", "Clicks"], ["saves", "Saves"], ["profile_visits", "Profile visits"], ["followers_gained", "New followers"]] as const;
 export const restartWords = (e: unknown) => (e instanceof ApiError && e.status === 404 ? "Restart Soonfeed to use numbers." : e instanceof Error ? e.message : "That didn't work.");
 
-export function NumbersForm({ post, due }: { post: Post; due: Due }) {
+const FIRST = 3;
+/** One closed row per post, so the page stays short. A row you opened stays, whatever else becomes due while you type. */
+export function NumbersList({ due }: { due: { post: Post; due: Due }[] }) {
+  const [opened, setOpened] = useState<number[]>([]), [all, setAll] = useState(false);
+  const shown = due.filter(({ post }, i) => all || i < FIRST || opened.includes(post.id));
+  return (
+    <>
+      <ul className="today-forms">{shown.map(({ post, due: d }) => (
+        <li key={post.id}><NumbersForm post={post} due={d} onOpen={() => setOpened((o) => (o.includes(post.id) ? o : [...o, post.id]))} /></li>
+      ))}</ul>
+      {due.length > shown.length && <Button look="plain" onClick={() => setAll(true)}>Show all {due.length}</Button>}
+    </>
+  );
+}
+
+function NumbersForm({ post, due, onOpen }: { post: Post; due: Due; onOpen: () => void }) {
   const slug = useSlug(), qc = useQueryClient(), toast = useToast();
   const [values, setValues] = useState<Record<string, string>>({}), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const filled = Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim()));
@@ -22,6 +37,8 @@ export function NumbersForm({ post, due }: { post: Post; due: Due }) {
       <input className="input" inputMode="decimal" autoComplete="off" value={values[key] ?? ""} onChange={(e) => setValues({ ...values, [key]: e.target.value })} /></label>
   );
   return (
+    <details className="today-due" onToggle={(e) => { if (e.currentTarget.open) onOpen(); }}>
+    <summary><PlatformMark platform={post.platform} size={18} /><span><strong>{post.title}</strong><span className="small muted">{AFTER[due.checkpoint]} after it went out</span></span></summary>
     <form className="today-numbers" aria-label={`Numbers for ${post.title}`} onSubmit={async (e) => {
       e.preventDefault();
       setBusy(true); setError("");
@@ -32,13 +49,13 @@ export function NumbersForm({ post, due }: { post: Post; due: Due }) {
       } catch (err) { setError(restartWords(err)); }
       finally { setBusy(false); }
     }}>
-      <p className="today-numbers-name"><PlatformMark platform={post.platform} size={18} /><strong>{post.title}</strong></p>
-      <p className="small muted">{AFTER[due.checkpoint]} after it went out. {post.url && <a href={post.url} target="_blank" rel="noopener noreferrer">Open on {SITE[post.platform]}</a>}</p>
+      {post.url && <a className="small today-read" href={post.url} target="_blank" rel="noopener noreferrer">Read them on {SITE[post.platform]}</a>}
       <div className="today-num-grid">{MAIN.map(field)}</div>
       <details><summary>More numbers</summary><div className="today-num-grid">{MORE.map(field)}</div></details>
       {error && <span className="today-error" role="alert">{error}</span>}
       <Button look="quiet" type="submit" disabled={busy || !Object.keys(filled).length}>Save numbers</Button>
     </form>
+    </details>
   );
 }
 

@@ -1,4 +1,4 @@
-/** Then: both feeds as they will be at the moment on the time bar. Read only. */
+/** The Feed screen (its address is /then): both feeds as they will be at the moment on the time bar. Read only. */
 import { memo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { fileUrl } from "@/lib/api";
@@ -6,15 +6,17 @@ import { usePosts, useProject, useSlug } from "@/lib/data";
 import { useMedia } from "@/lib/media";
 import { useNow } from "@/lib/now";
 import { SITE } from "@/lib/states";
+import { hourOf } from "@/lib/dayparts";
 import { age, fmtDay, localDate, localTime, weekStart } from "@/lib/time";
 import type { Platform, Post, Project } from "@/lib/types";
 import { FeedPost } from "@/previews";
-import { SkyHead } from "@/shell/Sky";
+import { useSkyHour } from "@/shell/Backdrop";
+import { PageHead } from "@/shell/PageHead";
 import { Button, Empty, Failed, Icon, Loading, PlatformMark, Segmented } from "@/ui";
-import { Stamp } from "@/ui/Stamp";
 import { type FeedItem, feedAt, inWords, pictureOf, timed, upcoming, wallWarnings } from "./feed";
 import { type Device, type Look, useDrafts, useLiveAt, useView } from "./live";
 import { useDevice } from "./Options";
+import { Scrubber } from "./Scrubber";
 import { headline, lead } from "./words";
 import "./then.css";
 
@@ -31,7 +33,6 @@ const Card = memo(function Card({ item: { post, at, parts, mark }, atMs, tz, slu
   return (
     <li className={`then-item ${fresh ? "then-new" : ""}`}>
       <p className="then-meta small">
-        <Stamp clock={localTime(at, tz)} />
         {mark && <b className={`then-mark ${mark === "Draft" ? "draft" : "needs"}`}>{mark}</b>}
         <span>{post.status === "published" ? "Posted" : post.status === "handed_over" ? "Handed over for" : "Planned for"} {say(at, tz)}</span>
       </p>
@@ -48,12 +49,14 @@ const Card = memo(function Card({ item: { post, at, parts, mark }, atMs, tz, slu
   && a.profiles === b.profiles && a.tz === b.tz && a.slug === b.slug && age(a.item.at, a.atMs, a.item.post.platform, a.tz) === age(b.item.at, b.atMs, b.item.post.platform, b.tz));
 
 function Earlier({ posts, slug }: { posts: Post[]; slug: string }) {
+  const [all, setAll] = useState(false);
   if (!posts.length) return null;
   return (
     <section className="then-earlier">
       <h3>Earlier</h3>
       <p className="small muted">Already out. The exact date is not known.</p>
-      <ul>{posts.map((p) => <li key={p.id}><Link to={`/${slug}/write/${p.id}`}>{p.title}</Link></li>)}</ul>
+      <ul>{(all ? posts : posts.slice(0, 5)).map((p) => <li key={p.id}><Link to={`/${slug}/write/${p.id}`} title={p.title}>{p.title}</Link></li>)}</ul>
+      {posts.length > 5 && <Button look="plain" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${posts.length}`}</Button>}
     </section>
   );
 }
@@ -70,7 +73,7 @@ function Wall({ platform, list, slug, tz }: { platform: Platform; list: FeedItem
           return (
             <li key={item.post.id}>
               <Link to={`/${slug}/write/${item.post.id}`} title={item.post.title}>
-                {asset && asset.kind === "image" ? <img src={fileUrl(slug, asset)} alt={media!.alt_text || item.post.title} loading="lazy" /> : <Stamp wide clock={localTime(item.at, tz)} />}
+                {asset && asset.kind === "image" ? <img src={fileUrl(slug, asset)} alt={media!.alt_text || item.post.title} loading="lazy" /> : null}
                 <span className="then-text">{media && !asset && <b>{media.asset?.kind === "video" ? "Video" : "File"}</b>}{item.post.title}</span>
                 <span className="then-tile-when small">{say(item.at, tz)}{item.mark ? `, ${item.mark.toLowerCase()}` : ""}</span>
               </Link>
@@ -89,8 +92,7 @@ function NextSlot({ item, platform, atMs, tz, slug }: { item: FeedItem | undefin
   const to = new Date(Math.ceil(item.at / 60_000) * 60_000).toISOString().slice(0, 16);
   return (
     <button type="button" className="then-next" onClick={() => go(`/${slug}/then?at=${to}Z`, { replace: true })}>
-      <Stamp clock={localTime(item.at, tz)} />
-      <span><strong>Next: {item.post.title}</strong><span className="small">{SITE[platform]}, {say(item.at, tz)}, {inWords(item.at - atMs)}{item.mark ? ` (${item.mark.toLowerCase()})` : ""}</span></span>
+      <span><strong>Next: {item.post.title}</strong><span className="small">{SITE[platform]}, {say(item.at, tz)}, {inWords(item.at - atMs).replace(/(\d) /, "$1\u00a0")}{item.mark ? ` (${item.mark.toLowerCase()})` : ""}</span></span>
       <span className="then-there">Go there<Icon name="next" size={18} /></span>
     </button>
   );
@@ -99,7 +101,7 @@ function NextSlot({ item, platform, atMs, tz, slug }: { item: FeedItem | undefin
 export default function Then() {
   const slug = useSlug(), project = useProject(), posts = usePosts(), now = useNow();
   const [params] = useSearchParams(), live = useLiveAt(), drafts = useDrafts();
-  const asked = Date.parse(params.get("at") ?? ""), atMs = live ?? (Number.isNaN(asked) ? now : asked);
+  const asked = Date.parse(params.get("at") ?? ""), address = Number.isNaN(asked) ? now : asked, atMs = live ?? address, go = useNavigate();
   const device = useDevice(), { look } = useView(), phone = useMedia("(max-width: 699px)");
   const [shown, setShown] = useState<Platform>("linkedin");
   const [more, setMore] = useState<Record<Platform, number>>({ linkedin: PAGE, x: PAGE });
@@ -107,7 +109,9 @@ export default function Then() {
   const [trail, setTrail] = useState({ at: atMs, from: atMs });
   if (trail.at !== atMs) setTrail({ at: atMs, from: trail.at });
 
-  const plain = <SkyHead className="then-words" title="Your feed, later" lead="Slide through time and see your posts as if they are out." />;
+  useSkyHour(project.data ? hourOf(localTime(atMs, project.data.tz)) : null);
+
+  const plain = <PageHead title="Your feed" lead="Pick a day and see your posts as if they are out." />;
   if (project.error) return <>{plain}<Failed what="This project" error={project.error} retry={() => project.refetch()} /></>;
   if (posts.error && !posts.data) return <>{plain}<Failed what="Your posts" error={posts.error} retry={() => posts.refetch()} /></>;
   if (!project.data || !posts.data) return <>{plain}<Loading /></>;
@@ -120,7 +124,8 @@ export default function Then() {
 
   return (
     <div className="then-page">
-      <SkyHead className="then-words" title={headline(atMs, now, tz)} lead={lead(atMs, now, fresh)} />
+      <PageHead title={headline(atMs, now, tz)} lead={lead(atMs, now, fresh)} />
+      <Scrubber atMs={address} onClose={() => go(`/${slug}/today`)} onChange={(ms) => go(`/${slug}/then?at=${new Date(ms).toISOString().slice(0, 16)}Z`, { replace: true })} />
 
       {posts.data.length === 0 ? (
         <Empty title="No posts yet" action={<Link to={`/${slug}/ideas`}>Start with an idea</Link>}>Once a post has a day and time, you can see it here as if it were out.</Empty>

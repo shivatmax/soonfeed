@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "@/lib/types";
 import { Toasts } from "@/ui";
 import { KitSteps } from "./GoLive";
+import { NumbersList } from "./Numbers";
 import { headline, type Kit, mediansLine, needsYou, next48 } from "./logic";
 
 const NOW = Date.parse("2030-03-05T08:00:00Z"), H = 3_600_000;
@@ -92,5 +93,27 @@ describe("kit ticks", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "Not found" }), { status: 404 })));
     show();
     expect((await screen.findByRole("alert")).textContent).toContain("Restart Soonfeed");
+  });
+});
+
+describe("numbers to add", () => {
+  const list = (...ids: number[]) => (
+    <QueryClientProvider client={new QueryClient()}><Toasts><MemoryRouter initialEntries={["/acorn"]}><Routes>
+      <Route path="/:slug" element={<NumbersList due={ids.map((id) => ({ post: { ...post({}), id, title: `Post ${id}` }, due: { post_id: id, checkpoint: "24h" as const, due_at: "" } }))} />} />
+    </Routes></MemoryRouter></Toasts></QueryClientProvider>
+  );
+  it("lets you reach every post, and keeps what you typed when newer posts become due", () => {
+    const view = render(list(1, 2, 3, 4));
+    expect(screen.queryByText("Post 4")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 4" }));
+    expect(screen.getByText("Post 4")).toBeTruthy();
+    view.unmount();
+
+    const typing = render(list(1));
+    const row = screen.getByText("Post 1").closest("details")!;
+    row.open = true; fireEvent(row, new Event("toggle"));
+    fireEvent.change(screen.getByLabelText("Impressions"), { target: { value: "120" } });
+    typing.rerender(list(7, 6, 5, 1));
+    expect(screen.getByText("Post 1").closest("li")!.querySelector("input")!.value).toBe("120");
   });
 });

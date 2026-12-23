@@ -63,3 +63,9 @@ export function dayTicks(view: Range, tz: string): { date: string; ms: number }[
     if (ms >= view.start) out.push({ date, ms });
   }
 }
+
+/** Whether a day's name, about 48 px wide, fits whole under the bar, which leaves 12 px free at each end. */
+export const nameFits = (ms: number, view: Range, width: number) => {
+  const x = ((ms - view.start) / (view.end - view.start)) * width;
+  return x >= 12 && x <= width - 12;
+};

@@ -1,30 +1,25 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider, useSearchParams } from "react-router";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keys } from "@/lib/data";
 import { Toasts } from "@/ui";
 import { post } from "./fixtures";
 import Then from "./index";
 import { setDrafts, setLiveAt } from "./live";
-import { Scrubber } from "./Scrubber";
 
 const MIN = 60_000, HOUR = 60 * MIN;
 const base = Math.floor(Date.now() / (5 * MIN)) * 5 * MIN;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16) + "Z";
 const posts = [post(1, "linkedin", { at: iso(base - 2 * HOUR) }), post(2, "x", { at: iso(base + 2 * HOUR) }), post(3, "x", { status: "draft", state: "draft", at: iso(base + 3 * HOUR) })];
 
-const onChange = vi.fn(), onClose = vi.fn();
-function Bar() {
-  const [params, set] = useSearchParams();
-  const at = Date.parse(params.get("at") ?? "") || base;
-  return <><Scrubber atMs={at} onChange={(ms) => { onChange(ms); set({ at: iso(ms) }, { replace: true }); }} onClose={onClose} /><Then /></>;
-}
+const moved = vi.fn();
 function open() {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, refetchInterval: false } } });
   client.setQueryData(keys.posts("demo"), posts);
   client.setQueryData(keys.project("demo"), { slug: "demo", name: "Demo", tz: "UTC", profiles: { linkedin: { name: "Alex" }, x: { name: "Alex", handle: "alex" } } });
-  const router = createMemoryRouter([{ path: "/:slug/then", element: <Bar /> }], { initialEntries: [`/demo/then?at=${iso(base)}`] });
+  const router = createMemoryRouter([{ path: "/:slug/then", element: <Then /> }, { path: "/:slug/today", element: null }], { initialEntries: [`/demo/then?at=${iso(base)}`] });
+  router.subscribe((s) => { if (s.location.search !== `?at=${iso(base)}`) moved(s.location.search); });
   render(<QueryClientProvider client={client}><Toasts><RouterProvider router={router} /></Toasts></QueryClientProvider>);
   // plain selectors: role queries walk the whole feed and time out on a busy machine
   const slider = () => document.querySelector("[role=slider]")!;
@@ -32,7 +27,7 @@ function open() {
 }
 
 describe("Then", { timeout: 30_000 }, () => {
-  beforeEach(() => { vi.useFakeTimers(); onChange.mockClear(); onClose.mockClear(); });
+  beforeEach(() => { vi.useFakeTimers(); moved.mockClear(); });
   afterEach(() => { vi.useRealTimers(); setDrafts(false); setLiveAt(null); });
   const press = async (el: Element | Window, key: string, shiftKey = false) => { await act(async () => { fireEvent.keyDown(el, { key, shiftKey }); }); };
 
@@ -49,15 +44,15 @@ describe("Then", { timeout: 30_000 }, () => {
     await press(t.slider(), "ArrowRight", true);
     expect(t.now()).toBe(base + 22 * HOUR);
     await press(window, "Escape");
-    expect(onClose).toHaveBeenCalledOnce();
+    expect(t.router.state.location.pathname).toBe("/demo/today");
   });
   it("writes the address a few times, not on every step, and ends on the last moment", async () => {
     const t = open();
     for (let i = 0; i < 20; i++) await press(t.slider(), "ArrowRight");
     expect(t.now()).toBe(base + 300 * MIN);
-    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(moved).toHaveBeenCalledTimes(1);
     await act(async () => { vi.advanceTimersByTime(1000); });
-    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(moved).toHaveBeenCalledTimes(2);
     expect(new URLSearchParams(t.router.state.location.search).get("at")).toBe(iso(base + 300 * MIN));
     expect(t.now()).toBe(base + 300 * MIN);
   });

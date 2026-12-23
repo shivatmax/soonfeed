@@ -12,7 +12,7 @@ const say = (ms: number, tz: string) => `${fmtDay(localDate(ms, tz))}, ${localTi
 
 /** The size feeds are drawn at: what was picked, else what fits this screen. */
 export function useDevice(): Device {
-  const narrow = useMedia("(max-width: 1099px)"), { device } = useView();
+  const narrow = useMedia("(max-width: 1279px)"), { device } = useView();
   return device ?? (narrow ? "phone" : "desktop");
 }
 
@@ -20,7 +20,7 @@ export function Drafts() {
   return <label className="then-check"><input type="checkbox" checked={useDrafts()} onChange={(e) => setDrafts(e.target.checked)} /> Include drafts</label>;
 }
 
-/** `children` are the controls that belong to the ribbon itself. */
+/** `children` are the controls that belong to the time bar itself. */
 export function Options({ at, tz, phone, children }: { at: number; tz: string; phone: boolean; children?: ReactNode }) {
   const [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), id = useId();
   const { look } = useView(), device = useDevice(), reader = myZone(), [zone, setZone] = useState(readZone);
@@ -48,7 +48,7 @@ export function Options({ at, tz, phone, children }: { at: number; tz: string; p
             </select></label>
             <b>{say(at, zone)}</b>
           </div>
-          {phone && <Button look="dark" onClick={() => setOpen(false)}>Done</Button>}
+          {phone && <Button look="soft" onClick={() => setOpen(false)}>Done</Button>}
         </div>
       )}
     </div>

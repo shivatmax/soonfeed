@@ -11,7 +11,7 @@ import { isTicked, type Kit, readTicks, setTick, type Step, tickKey } from "./lo
 import { PasteLink } from "./PasteLink";
 import "./today.css";
 
-export function GoLiveButton({ post, label = "Open post kit", look = "main" }: { post: Post; label?: string; look?: "main" | "dark" | "quiet" }) {
+export function GoLiveButton({ post, label = "Open post kit", look = "main" }: { post: Post; label?: string; look?: "main" | "soft" | "quiet" }) {
   const [open, setOpen] = useState(false);
   return (
     <>

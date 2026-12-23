@@ -71,7 +71,7 @@ export function ProfileCard({ project, platform }: { project: Project; platform:
           <input className="input" value={draft[second]} autoCapitalize={second === "handle" ? "none" : undefined} onChange={(e) => patch({ [second]: e.target.value })} />
         </Field>
         <div className="set-row">
-          <Button look="dark" type="submit" disabled={busy || !dirty} aria-label={`Save ${SITE[platform]} profile`}>Save</Button>
+          <Button look="soft" type="submit" disabled={busy || !dirty} aria-label={`Save ${SITE[platform]} profile`}>Save</Button>
           <p className="set-state">{!dirty && !busy && <Icon name="check" size={18} />}{savedWords(dirty, busy)}</p>
         </div>
       </form>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Post } from "@/lib/types";
-import { canSwap, defaultAnchor, delayWord, gaps, leadWords, liesFlat, minGap, moving, newSlot, nextUp, previewDays, slot, swapChanges, thenAt } from "./logic";
+import { canSwap, defaultAnchor, delayWord, gaps, leadWords, minGap, moving, newSlot, nextUp, previewDays, slot, swapChanges, thenAt } from "./logic";
 import type { Template } from "./api";
 
 let n = 0;
@@ -98,11 +98,5 @@ describe("what to do next", () => {
   it("says how far along the campaign is", () => {
     expect(leadWords([done, read, gap], [done, read, gap], read)).toBe("1 of 3 posts are ready, over 3 days. Next to finish: “Two”");
     expect(leadWords([done], [done], null)).toBe("1 of 1 post is ready, over 1 day.");
-  });
-  it("lies flat only when there is room between the posts", () => {
-    const at = (day: number, hour: number) => ({ ms: Date.UTC(2027, 0, day, hour), platform: "x" as const });
-    expect(liesFlat([at(1, 9), at(4, 9), at(8, 9)], 1300)).toBe(true);
-    expect(liesFlat([at(1, 9), at(4, 9), at(8, 9)], 700)).toBe(false);
-    expect(liesFlat([at(1, 9), at(1, 10), at(8, 9)], 1300)).toBe(false);
   });
 });

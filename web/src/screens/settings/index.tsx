@@ -1,7 +1,7 @@
 import { type ComponentType, lazy, Suspense, useState } from "react";
 import { api, ApiError, projectPath } from "@/lib/api";
 import { useMemoryFiles, useProject, useSlug } from "@/lib/data";
-import { SkyHead } from "@/shell/Sky";
+import { PageHead } from "@/shell/PageHead";
 import { Button, Failed, Icon, type IconName, Loading } from "@/ui";
 import { CopyPath } from "../library/CopyPath";
 import { factsEmpty } from "../library/memoryFiles";
@@ -26,7 +26,7 @@ function Page() {
   const flag = `soonfeed.setup.${slug}`;
   const [hidden, setHidden] = useState(() => localStorage.getItem(flag) === "done");
   const [started, setStarted] = useState(false);
-  const head = <SkyHead title="Settings" lead={project.data ? `How ${project.data.name} works. Each part saves on its own.` : "How this project works."} />;
+  const head = <PageHead title="Settings" lead={project.data ? `How ${project.data.name} works. Each part saves on its own.` : "How this project works."} />;
   if (project.error) return <>{head}<Failed what="Settings" error={project.error} retry={() => project.refetch()} /></>;
   if (!project.data) return <>{head}<Loading /></>;
   const empty = !!memory.data && factsEmpty(memory.data.find((f) => f.name === "facts.md")?.text ?? "");

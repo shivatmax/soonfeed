@@ -1,7 +1,6 @@
 /** A short path for a new project. Every step can be skipped. */
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { paintHours } from "@/lib/sky";
 import { useSlug } from "@/lib/data";
 import { myZone } from "@/lib/time";
 import type { Project } from "@/lib/types";
@@ -38,7 +37,6 @@ export function FirstRun({ project, done }: { project: Project; done: () => void
   };
   return (
     <section className="set-panel set-first" aria-labelledby="set-first">
-      <div className="set-day" style={{ background: paintHours((f) => 6 + f * 14, 14) }} aria-hidden="true" />
       <h2 id="set-first">Set up {project.name}</h2>
       <div className="set-steps">
         <span aria-hidden="true">{STEPS.map((s, i) => <i key={s} className={i <= step ? "on" : ""} />)}</span>

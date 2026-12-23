@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PartId } from "@/lib/sky";
+import type { PartId } from "@/lib/dayparts";
 import { dayOf, nextDayPlan, nudge, partIdOf, planAt, planDrop, shiftDays, slotOver, usualTime } from "./dropRules";
 import { NOW, post } from "./fixtures";
 

@@ -10,7 +10,7 @@ export function ProjectMenu() {
       {all.data?.filter((p) => p.slug !== slug).map((p) => <button key={p.slug} type="button" role="menuitem" disabled={!!p.error} title={p.error} onClick={() => go(`/${p.slug}/today`)}><span className="dot" style={{ background: p.color }} />{p.name}</button>)}
       <button type="button" role="menuitem" onClick={() => go("/new")}><Icon name="plus" size={18} /> New project</button>
       <hr />
-      <Link role="menuitem" to={`/${slug}/settings`}><Icon name="settings" size={18} /> Project settings</Link>
+      <Link role="menuitem" to={`/${slug}/settings`}><Icon name="settings" size={18} /> Settings</Link>
       <button type="button" role="menuitem" onClick={() => applyTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "sun" : "moon"} size={18} /> {theme === "dark" ? "Light look" : "Dark look"}</button>
     </Menu>
   );

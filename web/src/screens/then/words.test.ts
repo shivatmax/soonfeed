@@ -3,7 +3,7 @@ import { headline, lead } from "./words";
 
 const now = Date.parse("2026-01-08T12:00:00Z"), H = 3_600_000;
 
-describe("sky words", () => {
+describe("heading words", () => {
   it("names the moment, or says it is now", () => {
     expect(headline(now, now, "UTC")).toBe("Your feed, right now");
     expect(headline(now + 24 * H, now, "UTC")).toBe("Fri 9 Jan, 12:00");
