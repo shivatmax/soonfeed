@@ -21,6 +21,7 @@ from .xcount import LIMIT, x_count
 SITE = {"linkedin": "LinkedIn", "x": "X"}
 CHECK_AFTER = timedelta(minutes=15)
 ANSWER_AFTER = timedelta(hours=1)
+HELD_FOR = timedelta(days=90)  # LinkedIn schedules this far ahead
 ANSWER_FOR = timedelta(hours=48)  # how long Today asks for answers
 TESTED_FOR = timedelta(days=14)
 MAX_PREFILL = 6000  # a longer web address is likely to be refused; copy and paste still works
@@ -320,9 +321,12 @@ def today(con, now: datetime | None = None) -> dict:
 
     needs = [{"post_id": p["id"], "reason": p["needs"][0] if p["needs"] else "Needs you"}
              for p in sorted((p for p in all_posts if p["state"] in ("needs", "missed")), key=rank)]
+    # an option asks for nothing, unless the site may still send an earlier version of it by itself
+    needs += [{"post_id": p["id"], "reason": next(n for n in p["needs"] if n.startswith("You handed"))}
+              for p in all_posts if p["state"] == "idea" and p["handed_over_at"] and now - posts.parse_iso(p["handed_over_at"]) <= HELD_FOR]
     groups: set[str] = set()
     for p in all_posts:
-        if p["state"] == "idea" and p["option_group"] and f"{p['option_group']}/{p['platform']}" not in groups:
+        if p["state"] == "idea" and not p["local_date"] and p["option_group"] and f"{p['option_group']}/{p['platform']}" not in groups:
             groups.add(f"{p['option_group']}/{p['platform']}")
             needs.append({"post_id": p["id"], "reason": "Pick an option"})
     soon = [p for p in all_posts if at(p) and now <= at(p) <= now + timedelta(hours=48) and p["status"] not in ("published", "skipped", "idea")]

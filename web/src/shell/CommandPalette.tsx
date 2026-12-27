@@ -8,7 +8,7 @@ import { fmtDay } from "@/lib/time";
 import { Icon, type IconName, IconButton, PlatformMark } from "@/ui";
 import "./palette.css";
 
-const PLACES: [to: string, icon: IconName, name: string][] = [["today", "today", "Today"], ["calendar", "calendar", "Calendar"], ["then", "then", "Feed: see it on a later day"], ["ideas", "ideas", "Ideas"], ["campaigns", "campaigns", "Campaigns"], ["library", "library", "Library"], ["settings", "settings", "Settings"]];
+const PLACES: [to: string, icon: IconName, name: string][] = [["today", "today", "Today"], ["calendar", "calendar", "Calendar"], ["drafts", "drafts", "Drafts"], ["then", "then", "Feed: see it on a later day"], ["ideas", "ideas", "Ideas"], ["campaigns", "campaigns", "Campaigns"], ["library", "library", "Library"], ["settings", "settings", "Settings"]];
 
 /** ⌘K: find a post by any word in it, or go somewhere. */
 export function CommandPalette() {

@@ -37,7 +37,7 @@ project colours, the sky (`web/src/lib/sky.ts`, `web/src/shell/backdrop.css`) an
 | `--accent-bg` / `--accent-ink` | `#E8F0FC` / `#1C4F9F` | `#22314A` / `#B1CFFF` | the open place, soft buttons, planned |
 | `--good`, `--warn`, `--bad`, each with `-bg` | green, amber, red | same, lighter | posted and passed, needs you, missed and errors |
 | `--part-…` | five soft colours | same, deeper | the dot beside a part of the day in the calendar, at 11% the colour of its row, at 46% the strip of a calendar leaf, and the icons of the menu |
-| `--moss` | `#7FBA8D` | `#5F9A70` | the sixth menu icon, and the hills in an empty place |
+| `--moss` | `#7FBA8D` | `#5F9A70` | the menu icons of Drafts and Library, and the hills in an empty place |
 | `--ctl` | 44px | | the height of anything you press; 36px where the pointer is a mouse |
 
 ### The sky
@@ -71,7 +71,7 @@ and videos use Bricolage Grotesque for their big words too (`soonfeed/video/page
 
 ## The menu
 
-Places: **Today, Calendar, Feed, Ideas, Campaigns, Library, Settings**. One list in `web/src/shell/Shell.tsx`, three shapes.
+Places: **Today, Calendar, Drafts, Feed, Ideas, Campaigns, Library, Settings**. One list in `web/src/shell/Shell.tsx`, three shapes.
 
 ```
 1440  ┌ Acorn        v ┐   Today                                   [Open post kit] [See my feed later]
@@ -79,15 +79,16 @@ Places: **Today, Calendar, Feed, Ideas, Campaigns, Library, Settings**. One list
       │ + New post     │
       │ Today        4 │   Needs you (4)                                Got an idea?
       │ Calendar       │   ┌ in Thu 24 Dec 22:30                 ┐      [ One feature or moment ] [Add]
-      │ Feed           │   │ Thread: how search works     [Open] │
-      │ Ideas          │   └─────────────────────────────────────┘      Numbers to add
+      │ Drafts         │   │ Thread: how search works     [Open] │
+      │ Feed           │   └─────────────────────────────────────┘      Numbers to add
+      │ Ideas          │
       │ Campaigns      │
       │ Library        │
       │ Settings       │
       └────────────────┘
 820   an 88px rail, icon over word; project, search and New post in a bar on top
-375   project, search and + on top; a bar at the bottom: Today, Calendar, Feed, Ideas, More
-      (More is a sheet: Campaigns, Library, Settings, projects, light or dark)
+375   project, search and + on top; a bar at the bottom: Today, Calendar, Drafts, Feed, More
+      (More is a sheet: Ideas, Campaigns, Library, Settings, projects, light or dark)
 ```
 Each screen starts with `<PageHead>`: name, one line, main button, and a way back where there is one step up (Write, one campaign).
 The amber count on Today is how many posts need you.
@@ -107,6 +108,21 @@ down. On a phone there is a strip of seven days, then that day.
 
 Dragging changes day and time, never platform. The cell under the pointer says where the post will land; past time refuses. A drop keeps
 the clock time and shows a toast with Undo. Everything a drag can do is also in the post's `⋯` menu.
+
+### Drafts
+Two lists. **Your days**: each coming day is one white card with its calendar leaf, and in it what goes out: the video or picture large and
+playable right there, the words, the first comment, your note, the state on each site and what it still needs. Under it "Other options for
+this day" as small cards, each with "Use this instead". **More drafts**: every draft without a day, three across, with "Choose a day" and
+filters. What was set aside is closed at the bottom.
+
+A card tells one story: the LinkedIn and the X post that belong together, by option group and label or by idea. Two posts for one site are two
+stories. An option is a post in the state `idea`. With a day it waits beside that day's plan; it asks for nothing, is never missed, and is not in the
+Calendar, in Feed or in Today. When its day has passed it is in More drafts again.
+
+A swap takes one press and has Undo. Each site keeps the time it had, and what was planned stays as an option. A site the option is not for keeps its post, and the message says so. Where a site has two posts, it asks which one. An approved post is asked
+about first, because swapping takes its approval away. A handed over one can't be swapped. A day that is taken gives three ways: in its
+place, both, or as an option. The filled button is on the first post that waits for a yes. Pictures and videos are never cropped, a tall one is
+at most 420px high, and starting one video stops the others. The address keeps the filters. Code: `web/src/screens/drafts`.
 
 ### Feed (address `/then`)
 Both feeds as they will be at the moment you pick, in their place: **Phone** shows two phones side by side, **Desktop** one browser window
@@ -148,7 +164,8 @@ three numbered steps that say how Soonfeed works.
 | Component | States beyond the usual | Semantics and keys |
 |---|---|---|
 | Time line in Feed | snapped, playing | `role=slider`, spoken value "Friday 18 December, 12:00"; arrows 15 min, Shift 1 day, PageUp and PageDown previous and next post; a typed date field does the same |
-| Post chip | each post state, dragging, refused, saving | a button to open and a `⋯` button |
+| Post chip | each post state, dragging, refused, saving; a video shows its cover with a play mark | a button to open and a `⋯` button |
+| Draft card | playing, still needs, refused | a small video is a play button until pressed, then has its own controls |
 | Menu | | `role=menu`; arrows, Esc; focus returns |
 | Segmented control | selected | native radio buttons |
 | Editor field | over the limit, saving, saved | label and a counter joined by `aria-describedby` |
@@ -174,7 +191,7 @@ nothing moves.
 | Keys | Action |
 |---|---|
 | `⌘K` | find a post, go somewhere, do something |
-| `G` then `T` `C` `I` `P` `L` | Today, Calendar, Ideas, Campaigns, Library |
+| `G` then `T` `C` `D` `I` `P` `L` | Today, Calendar, Drafts, Ideas, Campaigns, Library |
 | `T` | open or close Feed |
 | `.` | back to now |
 | `[` `]` | previous or next week (Calendar), previous or next post (Feed) |

@@ -11,14 +11,13 @@ export const isTyping = (e: Event) => isField(e.target) || !!document.querySelec
 export function useShortcuts(slug: string) {
   const go = useNavigate(), { pathname } = useLocation();
   useEffect(() => {
-    let sinceG = 0; // "g t" must not also run "t"
     const on = (fn: () => void) => (e: KeyboardEvent) => { if (!isTyping(e) && !e.repeat) { e.preventDefault(); fn(); } };
-    const to = (p: string) => on(() => { sinceG = 0; go(`/${slug}/${p}`); });
+    const to = (p: string) => on(() => go(`/${slug}/${p}`));
     const then = pathname.startsWith(`/${slug}/then`);
     return tinykeys(window, {
-      g: (e) => { if (!isTyping(e)) sinceG = Date.now(); },
-      "g t": to("today"), "g i": to("ideas"), "g c": to("calendar"), "g p": to("campaigns"), "g l": to("library"),
-      t: on(() => { if (Date.now() - sinceG > 1000) go(then ? `/${slug}/today` : `/${slug}/then`); }),
+      // the pairs stand before "t": the first that fits is the only one that runs, so "g t" does not also run "t"
+      "g t": to("today"), "g i": to("ideas"), "g c": to("calendar"), "g d": to("drafts"), "g p": to("campaigns"), "g l": to("library"),
+      t: on(() => go(then ? `/${slug}/today` : `/${slug}/then`)),
       ".": on(() => { if (then) go(`/${slug}/then`, { replace: true }); }),
     });
   }, [go, pathname, slug]);

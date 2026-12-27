@@ -13,8 +13,9 @@ import "./shell.css";
 
 /** `nav-wide` and `nav-low`: only where there is room; on a phone these are under More. */
 const NAV: { to: string; label: string; icon: IconName; /** one of the day's colours */ hue: string; at?: "nav-wide" | "nav-low" }[] = [
-  { to: "today", label: "Today", icon: "today", hue: "part-morning" }, { to: "calendar", label: "Calendar", icon: "calendar", hue: "part-late" }, { to: "then", label: "Feed", icon: "then", hue: "part-night" },
-  { to: "ideas", label: "Ideas", icon: "ideas", hue: "part-midday" }, { to: "campaigns", label: "Campaigns", icon: "campaigns", hue: "part-evening", at: "nav-wide" }, { to: "library", label: "Library", icon: "library", hue: "moss", at: "nav-wide" },
+  { to: "today", label: "Today", icon: "today", hue: "part-morning" }, { to: "calendar", label: "Calendar", icon: "calendar", hue: "part-late" }, { to: "drafts", label: "Drafts", icon: "drafts", hue: "moss" },
+  { to: "then", label: "Feed", icon: "then", hue: "part-night" },
+  { to: "ideas", label: "Ideas", icon: "ideas", hue: "part-midday", at: "nav-wide" }, { to: "campaigns", label: "Campaigns", icon: "campaigns", hue: "part-evening", at: "nav-wide" }, { to: "library", label: "Library", icon: "library", hue: "moss", at: "nav-wide" },
   { to: "settings", label: "Settings", icon: "settings", hue: "edge", at: "nav-low" },
 ];
 
@@ -47,7 +48,7 @@ export function Shell() {
           {NAV.map((n) => (
             <NavLink key={n.to} to={`/${slug}/${n.to}`} className={n.at} style={{ "--hue": `var(--${n.hue})` } as CSSProperties}><i className="nav-art"><Icon name={n.icon} size={20} /></i><span>{n.label}</span>{n.to === "today" && waiting > 0 && <span className="count" aria-label={`${waiting} need you`}>{waiting}</span>}</NavLink>
           ))}
-          <More active={["campaigns", "library", "settings"].includes(place)} />
+          <More active={["ideas", "campaigns", "library", "settings"].includes(place)} />
         </nav>
       </header>
       <main id="main" tabIndex={-1}><div className="page"><Outlet /></div></main>
@@ -63,7 +64,7 @@ function More({ active }: { active: boolean }) {
     <>
       <button type="button" className={`nav-more ${active ? "active" : ""}`} aria-haspopup="dialog" onClick={() => setOpen(true)}><i className="nav-art"><Icon name="menu" size={20} /></i><span>More</span></button>
       {open && <Sheet title="More" onClose={close}><div className="more-list">
-        {place(`/${slug}/campaigns`, "campaigns", "Campaigns")}{place(`/${slug}/library`, "library", "Library")}{place(`/${slug}/settings`, "settings", "Settings")}
+        {place(`/${slug}/ideas`, "ideas", "Ideas")}{place(`/${slug}/campaigns`, "campaigns", "Campaigns")}{place(`/${slug}/library`, "library", "Library")}{place(`/${slug}/settings`, "settings", "Settings")}
         <button type="button" onClick={() => applyTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "sun" : "moon"} />{theme === "dark" ? "Light look" : "Dark look"}</button>
         <h3>Projects</h3>
         {all.data?.filter((p) => p.slug !== slug && !p.error).map((p) => <Link key={p.slug} to={`/${p.slug}/today`} onClick={close}><span className="dot" style={{ background: p.color }} />{p.name}</Link>)}

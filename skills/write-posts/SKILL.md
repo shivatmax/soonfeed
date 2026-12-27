@@ -34,6 +34,8 @@ POST
    On X the later parts are `"role": "reply"`. A picture goes in a part as `"media": [{"asset_id": 3, "alt_text": "What it shows"}]`, with
    its number from `soonfeed files PROJECT`. `delay_min` counts from the part above. Also possible:
    `"date": "YYYY-MM-DD"` with `"time": "HH:MM"`, and `"campaign": 1`.
+   To let the person choose, add `--option`: `soonfeed post draft PROJECT --json FILE --option`. With a date and a time it waits beside that day's post, without
+   one it is a spare. They choose in Drafts in the app. `--idea 3` on the LinkedIn and the X version shows the two as one story.
 4. Read `findings` in the answer, or run `soonfeed post check PROJECT 12`. Fix what is "hard"; a `[NEED: ...]` stays until the person answers.
 5. Change it with the version you last read: `soonfeed post edit PROJECT 12 --version 1 --text "Better words"` changes the post itself, `--json`
    with `parts` replaces every part, `--date YYYY-MM-DD --time HH:MM` plans it, `--no-time` takes the day away. A new date or time is in

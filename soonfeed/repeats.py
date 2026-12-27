@@ -28,6 +28,8 @@ def _runs(post: dict) -> set[tuple[str, ...]]:
 
 
 def _apart(a: dict, b: dict) -> bool:
+    if a["status"] == "idea" and a["local_date"] and a["local_date"] == b["local_date"]:  # an option would take that post's place
+        return False
     return not any(a[k] is not None and a[k] == b[k] for k in ("option_group", "sequence_id"))
 
 

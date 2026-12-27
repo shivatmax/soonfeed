@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Post } from "@/lib/types";
-import { canSwap, defaultAnchor, delayWord, gaps, leadWords, minGap, moving, newSlot, nextUp, previewDays, slot, swapChanges, thenAt } from "./logic";
+import { canSwap, defaultAnchor, delayWord, gaps, leadWords, minGap, moving, newSlot, nextUp, previewDays, slot, split, swapChanges, thenAt } from "./logic";
 import type { Template } from "./api";
 
 let n = 0;
@@ -31,6 +31,11 @@ describe("how many move", () => {
   it("is every placed, unposted post for Shift all", () => {
     expect(moving(all).map((p) => p.id)).toEqual([a.id, b.id, c.id]);
   });
+});
+
+it("other options for a day are not on the line, and don't count as posts to finish", () => {
+  const mine = { sequence_id: 1 }, plan = post("2027-01-01", "09:00", mine), option = post("2027-01-01", "09:00", { ...mine, status: "idea" }), open = post(null, null, { ...mine, status: "idea" });
+  expect(split([plan, option, open], 1)).toEqual({ mine: [plan, open], placed: [plan], loose: [open] });
 });
 
 it("a posted post stands on the day it went out, not the day it was planned", () => {

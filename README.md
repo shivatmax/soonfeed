@@ -38,6 +38,7 @@ drifts from morning to night as you slide through your feed.
 | **Today** | What needs you, the most urgent first, what goes out in the next two days, and whose comments to answer. For a missed post it offers the next free time. |
 | **Share** | Save the coming days of both feeds as one page and send it to someone, without your notes or unapproved drafts. |
 | **Calendar** | Drag posts across the hours of the week. Month and list views too, and an alarm file for your own calendar. |
+| **Drafts** | Every coming day with its post, its video or pictures playing right there, and the other options for that day. Swap one in, give a spare draft a day, approve when it is right. |
 | **Campaigns** | A launch as one line of posts. Shift them all, swap two, or start from a template such as a two-week launch. |
 | **AI writing, on your terms** | Three options per idea, each with its reason. Uses your Claude Code or Codex plan, Ollama, LM Studio or any OpenAI-compatible service. Or write everything yourself. |
 | **Sounds like you** | It asks a few short questions first, so a post starts from what really happened. Paste past posts to teach it your voice, and it offers a rule when you keep making the same edit. |
@@ -93,7 +94,7 @@ Cards and videos need Chrome, Chromium or Edge on your computer, and videos also
 ## How a post goes out
 
 1. **Idea.** Note a moment, or ask for ideas from your facts and research.
-2. **Draft.** Write it, or pick one of the options.
+2. **Draft.** Write it, or pick one of the options for the day.
 3. **Approve.** Only a person can. Any later edit takes the approval back.
 4. **Hand over.** One button copies your words and opens LinkedIn's or X's own composer. On a Mac, a second copies the pictures or video,
    ready to paste. You press post, or use their free scheduler.

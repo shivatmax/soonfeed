@@ -17,6 +17,7 @@ you can't tell). That runs inside the clone, so give every file its full path.
 
 - `soonfeed projects` lists projects and their folders. `soonfeed new "Acorn" --tz Europe/London --about "A notes app"` starts one.
 - `soonfeed post list PROJECT` and `soonfeed post show PROJECT 12` read posts. `soonfeed post draft PROJECT --platform x --text "..."` saves your own words.
+  With `--option` they are saved as an option the person can choose in Drafts; `soonfeed post list PROJECT --state idea` lists those.
 - `soonfeed week PROJECT --json` is the next seven days: what needs the person, numbers and comments due, free days, each with the next command.
 - `soonfeed post next-slot PROJECT 12` shows the next free time; `--version 2` moves the post there. Moving never approves.
 - `soonfeed share PROJECT --out feed.html` makes one page of the planned feeds to send to someone (`--drafts` only if the person asks).

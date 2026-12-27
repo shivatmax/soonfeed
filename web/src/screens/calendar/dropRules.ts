@@ -110,9 +110,9 @@ export function nudge(post: Post, minutes: number, { projectTz, now }: Ctx): Pla
   return { kind: "no", reason: "The clocks change there. Use Move to" };
 }
 
-/** The clock time this platform's earlier planned posts used most (latest wins a tie), else 09:00. */
+/** The clock time this platform's earlier planned posts used most (latest wins a tie), else 09:00. Options that were never used don't count. */
 export function usualTime(posts: Post[], platform: Platform, now: number): string {
-  const past = posts.filter((p) => p.platform === platform && p.local_time && p.scheduled_at && Date.parse(p.scheduled_at) < now)
+  const past = posts.filter((p) => p.platform === platform && p.status !== "idea" && p.local_time && p.scheduled_at && Date.parse(p.scheduled_at) < now)
     .sort((a, b) => Date.parse(b.scheduled_at!) - Date.parse(a.scheduled_at!));
   const count = new Map<string, number>();
   for (const p of past) count.set(p.local_time!, (count.get(p.local_time!) ?? 0) + 1);

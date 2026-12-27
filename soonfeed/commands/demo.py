@@ -84,6 +84,8 @@ def build(name: str = "Acorn demo", tz: str = "UTC") -> workspace.Workspace:
         {"role": "reply", "media": media("search"), "text": "1. When you save a note, Acorn adds its words to a small index on your own disk."},
         {"role": "reply", "text": "2. Typing looks up the index, not the files, so the list changes with every key."},
         {"role": "reply", "text": "3. Delete the index and Acorn builds it again from your notes. The files are the truth."}])
+    posts.create(con, "x", status="idea", local_date=day(2), local_time="17:45", sequence_id=launch, title="Search in one post", parts=[
+        {"role": "body", "media": media("search"), "text": "Ten years of notes, searched as you type, with no internet."}])
     posts.create(con, "linkedin", local_date=day(4), local_time="20:00", sequence_id=launch, title="What broke in the first three days",
                  parts=[{"role": "body", "text": "Three days after launch, here is what broke.\n\n[NEED: the real issues people reported]"}])
     posts.create(con, "linkedin", title="Why notes should be files", parts=[{"role": "body", "text": "I lost four years of notes when an app shut down.\n\n[NEED: only keep this line if it is true]"}])

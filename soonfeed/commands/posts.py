@@ -176,7 +176,7 @@ def run_draft(con, a):
         if a.idea is not None:
             ideas.update(con, a.idea, {"status": "used"})
         p = posts.create(con, got["platform"], parts=parts, title=got.get("title") or "", local_date=got.get("date"), local_time=got.get("time"),
-                         sequence_id=got.get("campaign"), idea_id=a.idea)
+                         sequence_id=got.get("campaign"), idea_id=a.idea, status="idea" if a.option else "draft")
         if got.get("note"):
             p = posts.update(con, p["id"], p["version"], {"note": got["note"]})
     return view(con, p)
@@ -189,7 +189,7 @@ def run_edit(con, a):
         got |= {"date": None, "time": None}
     if a.no_campaign:
         got["campaign"] = None
-    changes = {COLUMN.get(k, k): v for k, v in got.items()}
+    changes = {COLUMN.get(k, k): v for k, v in got.items()} | ({"status": "idea"} if a.option else {})
     with db.tx(con):
         if got.get("date") or got.get("time"):  # typed in the project's zone, whatever zone the post was planned in
             cur = posts.load(con, a.post)
@@ -264,13 +264,16 @@ def add(sub) -> None:
     s = one("draft", "save a new draft from your own words", run_draft, epilog=FILE_HELP)
     s.add_argument("--platform", choices=posts.PLATFORMS)
     _fields(s)
-    s.add_argument("--idea", type=int, metavar="ID", help="the idea it comes from, which is then marked as used")
+    s.add_argument("--idea", type=int, metavar="ID", help="the idea it comes from, which is then marked as used; give the LinkedIn and the X post "
+                   "the same one to show them together")
+    s.add_argument("--option", action="store_true", help="save it as an option to choose from instead of a draft; with --date it is an option for that day")
     s = one("edit", "change a post; new words or media need a fresh approval", run_edit, epilog=FILE_HELP + " Fields you leave out stay as they are. A new date or time "
             "moves the post to the project's time zone.")
     s.add_argument("post", type=int)
     s.add_argument("--version", type=int, required=True, help="the version you read, so nobody's change is lost")
     _fields(s)
     s.add_argument("--no-time", action="store_true", help="take its day and time away")
+    s.add_argument("--option", action="store_true", help="make it an option to choose from: it keeps its day, and loses its approval")
     s.add_argument("--no-campaign", action="store_true", help="take it out of its campaign")
     one("check", "what stops a post from being approved, and what is worth a look", run_check).add_argument("post", type=int)
     one("judge", "a fresh reader from the writing engine scores one post; changes nothing", run_judge).add_argument("post", type=int)

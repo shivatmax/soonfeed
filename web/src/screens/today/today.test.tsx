@@ -45,6 +45,13 @@ describe("headline", () => {
 it("lists one row per option group and only coming posts in 48 hours", () => {
   const ideas = [1, 2, 3].map(() => post({ state: "idea", status: "idea", option_group: "g" }));
   expect(needsYou(ideas)).toHaveLength(1);
+  const dated = { ...post({ state: "idea", status: "idea", option_group: "d", in: 3 }), local_date: "2030-03-05" };
+  expect(needsYou([dated])).toEqual([]); // an option for a day asks for nothing
+  expect(headline([dated], NOW, "UTC").act).toBe("none");
+  expect(next48([dated], NOW)).toEqual([]);
+  const held = { ...dated, needs: ["You handed an earlier version to LinkedIn: take it out of its scheduler"], handed_over_at: new Date(NOW).toISOString() };
+  expect(needsYou([held], NOW).map((n) => n.reason)).toEqual(held.needs);
+  expect(headline([held], NOW, "UTC")).toMatchObject({ act: "open", text: expect.stringMatching(/^Take .* out of X's scheduler\.$/) });
   const soon = post({ in: 2 });
   expect(next48([post({ in: 50 }), post({ in: -1 }), soon, post({ in: 3, status: "published", state: "posted" })], NOW)).toEqual([soon]);
 });
