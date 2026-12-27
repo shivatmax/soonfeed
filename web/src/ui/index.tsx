@@ -116,6 +116,7 @@ const ICONS = {
   close: "M6 6l12 12M18 6L6 18", more: "M5 12h.01M12 12h.01M19 12h.01", plus: "M12 5v14M5 12h14", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7", down: "M6 9l6 6 6-6", check: "M5 12.5l4.5 4.5L19 7.5",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01", video: "M4 6h11v12H4zM15 10l5-3v10l-5-3", copy: "M9 9h10v11H9zM5 15V4h10", link: "M10 14l4-4M8.5 11.5L6 14a3.5 3.5 0 0 0 5 5l2.500-2.500M15.500 12.500L18 10a3.500 3.500 0 0 0-5-5l-2.500 2.500",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", today: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", ideas: "M9 18h6M10 21h4M8.500 14.500a6 6 0 1 1 7 0c-.8.6-1 1.200-1 2h-5c0-.8-.2-1.400-1-2z",
+  drafts: "M8 7V4h12v13h-4M4 7h12v13H4zM8 12h4M8 16h4", play: "M8 5.500v13l11-6.500z",
   campaigns: "M5 6h.01M5 12h.01M5 18h.01M9 6h10M9 12h10M9 18h6", library: "M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z", settings: "M5 7h9M18 7h1M5 17h1M10 17h9M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", bell: "M6 16V11a6 6 0 1 1 12 0v5l1.500 2h-15zM10 20.500h4", undo: "M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2", trash: "M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13", edit: "M5 19l1-4L16 5l3 3L9 18z", eye: "M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z", drag: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01", star: "M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z",
 } as const;
 export type IconName = keyof typeof ICONS;

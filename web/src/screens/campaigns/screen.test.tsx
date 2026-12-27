@@ -41,7 +41,7 @@ describe("campaign screen", () => {
     expect(screen.getByText("2 posts will move 3 days later.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Move 2 posts", hidden: true }));
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(calls.filter((c) => c[1] === "/sequences/1/shift").map((c) => c[2])).toEqual([{ days: 3, from_post_id: 2 }, { days: -3, from_post_id: 2 }]));
+    await waitFor(() => expect(calls.filter((c) => c[1] === "/sequences/1/shift").map((c) => c[2])).toEqual([{ days: 3, from_post_id: 2 }, { days: -3, from_post_id: 2, only: [2, 3] }]));
   });
 });
 

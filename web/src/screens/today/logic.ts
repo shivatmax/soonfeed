@@ -10,12 +10,16 @@ const rank = (a: Post, b: Post) =>
   Number(a.state === "missed") - Number(b.state === "missed") || Number(at(a) === null) - Number(at(b) === null) || (at(a) ?? 0) - (at(b) ?? 0) || a.id - b.id;
 
 export interface Need { post: Post; reason: string }
-export function needsYou(posts: Post[]): Need[] {
+export function needsYou(posts: Post[], now: number = Date.now()): Need[] {
   const out: Need[] = posts.filter((p) => p.state === "needs" || p.state === "missed").sort(rank).map((post) => ({ post, reason: post.needs[0] ?? "Needs you" }));
-  const seen = new Set<string>();
+  for (const p of posts) { // the site may still send an earlier version of an option by itself
+    const reason = p.state === "idea" && p.needs.find((n) => n.startsWith("You handed"));
+    if (reason && now - Date.parse(p.handed_over_at!) <= 90 * 24 * H) out.push({ post: p, reason });
+  }
+  const seen = new Set<string>(); // an option for a day waits in Drafts and asks for nothing else
   for (const p of posts) {
     const group = `${p.option_group}/${p.platform}`;
-    if (p.state !== "idea" || !p.option_group || seen.has(group)) continue;
+    if (p.state !== "idea" || p.local_date || !p.option_group || seen.has(group)) continue;
     seen.add(group);
     out.push({ post: p, reason: "Pick an option" });
   }
@@ -44,9 +48,10 @@ export function headline(posts: Post[], now: number, tz: string): Headline {
     needs,
     posts.filter((p) => p.state === "missed"),
   ];
-  const post = groups.find((g) => g.length)?.slice().sort(rank)[0] ?? needsYou(posts)[0]?.post ?? null;
+  const post = groups.find((g) => g.length)?.slice().sort(rank)[0] ?? needsYou(posts, now)[0]?.post ?? null;
   if (post) {
     const name = `“${short(post)}”`, site = SITE[post.platform], t = at(post);
+    if (post.state === "idea" && post.needs.some((n) => n.startsWith("You handed"))) return { text: `Take ${name} out of ${site}'s scheduler.`, act: "open", post };
     if (post.state === "idea") return { text: `Pick an option for ${name}.`, act: "pick", post };
     if (post.state === "planned") return { text: t! <= now ? `Post ${name} on ${site} now.` : `Post ${name} on ${site} at ${when(t!, now, tz)}.`, act: "kit", post };
     if (post.state === "missed") return { text: `${name} missed its time.`, act: "time", post };

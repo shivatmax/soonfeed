@@ -278,7 +278,7 @@ function Editor({ post, all, project }: { post: Post; all: Post[]; project: Proj
   return (
     <div className="write" data-pane={pane} onKeyDown={keydown}>
       <PageHead className="write-head" title={<span title={title}>{title}</span>}
-        back={{ to: `/${slug}/calendar`, label: "Calendar" }}
+        back={post.status === "idea" ? { to: `/${slug}/drafts`, label: "Drafts" } : { to: `/${slug}/calendar`, label: "Calendar" }}
         lead={<span className="write-lead"><PlatformMark platform={platform} size={22} /><span>{SITE[platform]}, {when}</span>{(post.state !== "needs" || !post.needs.length) && <StateBadge state={post.state} />}{post.needs.length > 0 && <ul className="write-needs" aria-label="Needs you">{post.needs.map((n) => <li key={n} className="badge needs"><Icon name="you" size={15} />{n}</li>)}</ul>}</span>}>
         {!phone && <>{tools}{act}</>}
       </PageHead>

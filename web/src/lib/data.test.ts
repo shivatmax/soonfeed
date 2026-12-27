@@ -59,3 +59,27 @@ it("a failed second move keeps the first one that did save", async () => {
   await Promise.allSettled([actions.update(3, { local_date: "2030-01-09" }), actions.update(3, { local_date: "2030-01-10" })]);
   expect(qc.getQueryData<Post[]>(keys.posts("acorn"))?.[0]).toEqual(saved);
 });
+
+it("choosing for a day sends the versions as they are when its turn comes, and keeps every post it gets back", async () => {
+  const post = (id: number, version: number, more: object = {}) => ({ id, version, ...more }) as unknown as Post;
+  const sent: [string, unknown][] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init: { body: string }) => {
+    sent.push([url, JSON.parse(init.body)]);
+    return new Response(JSON.stringify(url.endsWith("/choose") ? [post(1, 3, { status: "draft" }), post(2, 6, { status: "idea" })] : post(1, 2)), { status: 200 });
+  }));
+  const qc = new QueryClient();
+  qc.setQueryData(keys.posts("acorn"), [post(1, 1), post(2, 5), post(3, 1)]);
+  const actions = postActions(qc, "acorn"), first = actions.approve(1);
+  await actions.choose([1], "2030-01-08", "09:00", [2]);
+  await first;
+  expect(sent[1]).toEqual(["/api/p/acorn/posts/choose", { chosen: [{ id: 1, version: 2 }], local_date: "2030-01-08", local_time: "09:00", replace: [{ id: 2, version: 5 }] }]);
+  expect(qc.getQueryData<Post[]>(keys.posts("acorn"))).toEqual([post(1, 3, { status: "draft" }), post(2, 6, { status: "idea" }), post(3, 1)]);
+});
+
+it("a refused choice reads the posts again", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "Changed" }), { status: 409 })));
+  const qc = new QueryClient(), again = vi.spyOn(qc, "invalidateQueries");
+  qc.setQueryData(keys.posts("acorn"), [{ id: 1, version: 1 }]);
+  await expect(postActions(qc, "acorn").choose([1], "2030-01-08", "09:00")).rejects.toThrow("Changed");
+  expect(again).toHaveBeenCalledWith({ queryKey: keys.posts("acorn") });
+});

@@ -44,6 +44,29 @@ class Version(Body):
     version: int
 
 
+class Ref(Version):
+    id: int
+
+
+class Chosen(Ref):
+    local_time: str | None = None  # its own time, where the sites differ
+
+
+class RefChange(Ref):
+    changes: dict[str, Any]
+
+
+class Changes(Body):
+    posts: list[RefChange]
+
+
+class Choice(Body):
+    chosen: list[Chosen]
+    local_date: str
+    local_time: str
+    replace: list[Ref] = []
+
+
 class Published(Version):
     url: str = ""  # may stay empty only when correcting the date of a post that is out
     published_at: str | None = None
@@ -57,6 +80,7 @@ class SequenceIn(Body):
 class Shift(Body):
     days: int
     from_post_id: int | None = None
+    only: list[int] | None = None  # undo: just the posts the move took along
 
 
 class Text(Body):
@@ -176,6 +200,25 @@ def post_new(slug: str, b: NewPost):
     return full(con, posts.create(con, **b.model_dump()))
 
 
+@project.post("/posts/choose")
+@guard
+def post_choose(slug: str, b: Choice):
+    con = open_project(slug)
+    got = posts.choose(con, [r.model_dump() for r in b.chosen], b.local_date, b.local_time, [r.model_dump() for r in b.replace])
+    every = posts.load_many(con)
+    return [full(con, p, every) for p in got]
+
+
+@project.post("/posts/changes")
+@guard
+def post_changes(slug: str, b: Changes):
+    """Several posts changed together: all of them or none."""
+    con = open_project(slug)
+    got = posts.update_all(con, [r.model_dump() for r in b.posts])
+    every = posts.load_many(con)
+    return [full(con, p, every) for p in got]
+
+
 @project.patch("/posts/{pid}")
 @guard
 def post_change(slug: str, pid: int, b: Change):
@@ -287,7 +330,7 @@ def sequence_restore(slug: str, sid: int):
 @guard
 def sequence_shift(slug: str, sid: int, b: Shift):
     con = open_project(slug)
-    return [full(con, p) for p in posts.shift(con, sid, b.days, b.from_post_id)]
+    return [full(con, p) for p in posts.shift(con, sid, b.days, b.from_post_id, only=b.only)]
 
 
 # ---------------------------------------------------------------- files

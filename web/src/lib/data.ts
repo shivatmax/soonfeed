@@ -40,12 +40,12 @@ export const toInput = (parts: Part[]): PartInput[] =>
 export const postMs = (p: Post): number | null => (p.published_at ? Date.parse(p.published_at) : p.scheduled_at ? Date.parse(p.scheduled_at) : null);
 
 const queues = new Map<string, Promise<unknown>>();
-/** Run after whatever is already running for this post, so versions never race. */
-function inOrder<T>(key: string, job: () => Promise<T>): Promise<T> {
-  const next = (queues.get(key) ?? Promise.resolve()).then(job, job);
+/** Run after whatever is already running for these posts, so versions never race. */
+function inOrder<T>(at: string[], job: () => Promise<T>): Promise<T> {
+  const next = Promise.all(at.map((key) => queues.get(key))).then(job); // what is kept there never fails
   const settled = next.catch(() => {});
-  queues.set(key, settled);
-  void settled.then(() => { if (queues.get(key) === settled) queues.delete(key); });
+  for (const key of at) queues.set(key, settled);
+  void settled.then(() => { for (const key of at) if (queues.get(key) === settled) queues.delete(key); });
   return next;
 }
 
@@ -60,8 +60,23 @@ export function postActions(qc: QueryClient, slug: string) {
   const refresh = () => qc.invalidateQueries({ queryKey: key });
   const latest = async (id: number) => cached(id) ?? api<Post>(projectPath(slug, `/posts/${id}`));
 
+  /** One request about several posts, each named with the version this tab knows. */
+  const together = (ids: number[], path: string, body: (read: (id: number) => Promise<{ id: number; version: number }>) => Promise<object>) =>
+    inOrder(ids.map((id) => `${slug}/${id}`), async () => {
+      const json = await body(async (id) => ({ id, version: (await latest(id)).version }));
+      try {
+        const changed = await api<Post[]>(projectPath(slug, path), { json });
+        changed.forEach(put);
+        return changed;
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 409) await refresh();
+        if (e instanceof ApiError && e.status === 405) throw new ApiError(405, "This needs the newest Soonfeed. Restart it and try again."); // an older server is still running
+        throw e;
+      }
+    });
+
   const act = (id: number, path: string, body: object = {}, method = "POST", onlyIf?: (current: Post) => boolean) =>
-    inOrder(`${slug}/${id}`, async () => {
+    inOrder([`${slug}/${id}`], async () => {
       const cur = await latest(id);
       if (onlyIf && !onlyIf(cur)) throw new ApiError(409, "This post changed somewhere else.");
       try {
@@ -103,13 +118,21 @@ export function postActions(qc: QueryClient, slug: string) {
     handOver: (id: number) => act(id, "/hand-over"),
     published: (id: number, url: string, published_at?: string) => act(id, "/published", { url, published_at: published_at ?? null }),
     pick: async (id: number) => { const p = await act(id, "/pick"); await refresh(); return p; },
+    /** Puts these posts on a day as its plan, each at the shared time or its own. What they replace stays there as options. All of it happens, or none. */
+    choose: (chosen: number[], local_date: string, local_time: string, replace: number[] = [], own: Record<number, string> = {}) =>
+      together([...chosen, ...replace], "/posts/choose", async (read) => ({
+        chosen: await Promise.all(chosen.map(async (id) => ({ ...(await read(id)), ...(own[id] ? { local_time: own[id] } : {}) }))), local_date, local_time, replace: await Promise.all(replace.map(read)),
+      })),
+    /** Changes several posts at once, in this order: all of them, or none. */
+    updateAll: (list: [number, PostChanges][]) =>
+      together(list.map(([id]) => id), "/posts/changes", async (read) => ({ posts: await Promise.all(list.map(async ([id, changes]) => ({ ...(await read(id)), changes }))) })),
     restoreRevision: (id: number, revision: number) => act(id, `/revisions/${revision}/restore`),
     duplicate: async (id: number) => { const p = await api<Post>(projectPath(slug, `/posts/${id}/duplicate`), { method: "POST" }); put(p); return p; },
     remove: async (id: number) => { await api<void>(projectPath(slug, `/posts/${id}`), { method: "DELETE" }); qc.setQueryData<Post[]>(key, (all) => all?.filter((p) => p.id !== id)); },
     restore: async (id: number) => { const p = await api<Post>(projectPath(slug, `/posts/${id}/restore`), { method: "POST" }); put(p); return p; },
-    /** Moves a campaign's posts (this one and later, or all) by whole days. */
-    shift: async (sequenceId: number, days: number, fromPostId?: number) => {
-      const moved = await api<Post[]>(projectPath(slug, `/sequences/${sequenceId}/shift`), { json: { days, from_post_id: fromPostId ?? null } });
+    /** Moves a campaign's posts (this one and later, or all) by whole days. `only`: just these, to undo a move. */
+    shift: async (sequenceId: number, days: number, fromPostId?: number, only?: number[]) => {
+      const moved = await api<Post[]>(projectPath(slug, `/sequences/${sequenceId}/shift`), { json: { days, from_post_id: fromPostId ?? null, ...(only ? { only } : {}) } });
       moved.forEach(put);
       return moved;
     },

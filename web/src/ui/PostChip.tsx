@@ -30,7 +30,13 @@ export function ownTime(post: Post, projectTz: string): string | undefined {
 export function chipPicture(post: Post) {
   const m = post.parts[0]?.media[0];
   const a = m?.asset?.kind === "image" ? m.asset : m?.poster;
-  return a ? { asset: a, alt: m!.alt_text } : null;
+  return a ? { asset: a, alt: m!.alt_text, video: m!.asset?.kind === "video" } : null;
+}
+
+/** A small picture of what is in the post. A video shows its cover with a play mark; it plays in Drafts and Write. */
+function ChipPicture({ picture, className }: { picture: NonNullable<ReturnType<typeof chipPicture>>; className: string }) {
+  const img = <img className={picture.video ? undefined : className} src={fileUrl(useSlug(), picture.asset)} alt="" loading="lazy" draggable={false} />;
+  return picture.video ? <span className={`${className} chip-video`}>{img}<i><Icon name="play" size={14} /></i></span> : img;
 }
 
 export function PostChip({ post, onOpen, showDay, menu, dragHandleRef, roomy }: {
@@ -53,11 +59,11 @@ export function PostChip({ post, onOpen, showDay, menu, dragHandleRef, roomy }: 
   return (
     <article ref={dragHandleRef} className={`chip-card chip-${post.state} ${roomy ? "chip-roomy" : ""} ${leaf ? "chip-dated" : ""}`} data-post={post.id}>
       {leaf && <Leaf date={ms === null ? null : localDate(ms, tz)} time={ms === null ? null : localTime(ms, tz)} icon={post.state === "idea" ? "ideas" : "edit"} />}
-      {roomy && picture && <img className="chip-side" src={fileUrl(slug, picture.asset)} alt="" loading="lazy" draggable={false} />}
+      {roomy && picture && <ChipPicture picture={picture} className="chip-side" />}
       <button type="button" className="chip-open" onClick={open} aria-label={`${SITE[post.platform]}, ${when}, ${post.title}, ${STATE_WORD[post.state]}${post.needs.length ? `. ${post.needs.join(". ")}` : ""}`}>
         <span className="chip-head"><PlatformMark platform={post.platform} size={18} /><time title={ownTime(post, tz)}>{leaf ? chipTime(post, tz) : when}</time></span>
         <span className="chip-words">{post.title}</span>
-        {picture && !roomy && <img className="chip-pic" src={fileUrl(slug, picture.asset)} alt="" loading="lazy" draggable={false} />}
+        {picture && !roomy && <ChipPicture picture={picture} className="chip-pic" />}
         <span className="chip-state"><StateBadge state={post.state} /></span>
         {post.needs.length > 0 && <span className="chip-why">{post.needs.join(". ")}</span>}
       </button>

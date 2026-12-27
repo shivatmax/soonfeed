@@ -160,7 +160,8 @@ def save_campaign(con, sid: int, name: str) -> dict:
         raise KeyError(sid)
     rows = db.rows(con, "SELECT id, platform, status, title, note, option_group, local_date, local_time FROM posts "
                         "WHERE sequence_id = ? AND deleted_at IS NULL AND status != 'skipped' ORDER BY local_date, local_time, id", sid)
-    seen, keep, left_out = set(), [], 0
+    rows.sort(key=lambda r: r["status"] == "idea" and bool(r["local_date"]))  # the plan of a day first, then its options
+    seen, keep, left_out, planned = set(), [], 0, set()
     for r in rows:
         option = (r["option_group"], r["platform"]) if r["option_group"] else None
         if option in seen:  # several wordings of one post are one step
@@ -170,7 +171,12 @@ def save_campaign(con, sid: int, name: str) -> dict:
             continue
         if option:
             seen.add(option)
+        day = (r["local_date"], r["platform"])
+        if r["status"] == "idea" and day in planned:  # other choices for one day are one step too
+            continue
+        planned.add(day)
         keep.append(r)
+    keep.sort(key=lambda r: (r["local_date"], r["local_time"], r["id"]))
     if not keep:
         raise Invalid("give at least one post a day and time first")
     if len(keep) > MAX_STEPS:

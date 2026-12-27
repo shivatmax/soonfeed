@@ -91,6 +91,7 @@ describe("menu and key moves", () => {
   it("suggests the usual time from past posts, else 09:00", () => {
     const old = (id: number, t: string, d: string) => post({ id, local_date: d, local_time: t });
     expect(usualTime([old(1, "10:00", "2027-01-01"), old(2, "10:00", "2027-01-02"), old(3, "18:00", "2027-01-03"), old(4, "07:00", "2027-02-01")], "linkedin", NOW)).toBe("10:00");
+    expect(usualTime([{ ...old(1, "10:00", "2027-01-01"), status: "idea" }], "linkedin", NOW)).toBe("09:00");
     expect(usualTime([old(1, "10:00", "2027-01-01")], "x", NOW)).toBe("09:00");
   });
 });

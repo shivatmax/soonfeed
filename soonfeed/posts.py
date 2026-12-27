@@ -5,6 +5,9 @@ you chose (local date, local time, zone); `scheduled_at` is the same moment in U
 
 Stored status: idea -> draft -> approved -> handed_over -> published (or skipped).
 Shown state (`state_of`): adds planned (approved + timed), needs (you have to act) and missed (time passed, not out).
+
+An idea is an option. With a day it waits beside that day's plan (the draft, approved and handed over posts), without one it is a spare.
+It asks for nothing and is never missed. `choose` puts options in the plan and can turn what was planned into options.
 """
 
 from __future__ import annotations
@@ -20,7 +23,12 @@ from .workspace import is_zone
 
 PLATFORMS = ("linkedin", "x")
 STATUSES = ("idea", "draft", "approved", "handed_over", "published", "skipped")
+PLANNED = ("draft", "approved", "handed_over")  # what a day holds; ideas only wait beside it
 ROLES = ("body", "reply", "first_comment")
+SITE = {"linkedin": "LinkedIn", "x": "X"}
+HELD = "{0} has this post in its scheduler. Take it back here first, and remove it there."
+CHANGED = "This post changed somewhere else. Reload it to see the latest."
+OUT = "This post is already out, so it can't change here."
 GRACE = timedelta(minutes=30)
 SPLIT = "\n---\n"
 NEED = re.compile(r"\[(?:NEED|TODO|TBD|INSERT)[^\]]*\]")
@@ -140,25 +148,31 @@ def _shape(p: dict, parts: list, now: datetime) -> dict:
     return out
 
 
+def _past(p: dict, now: datetime) -> bool:
+    return bool(p["scheduled_at"]) and parse_iso(p["scheduled_at"]) + GRACE < now
+
+
 def state_of(p: dict, now: datetime) -> tuple[str, list[str]]:
     """(state, what you still have to do). The words shown for each state live in the web app."""
-    site = "LinkedIn" if p["platform"] == "linkedin" else "X"
+    site = SITE[p["platform"]]
     if p["status"] == "published":
         return "posted", []
     if p["status"] == "skipped":
         return "skipped", []
-    past = bool(p["scheduled_at"]) and parse_iso(p["scheduled_at"]) + GRACE < now
+    past = _past(p, now)
     if p["status"] == "handed_over":
         return ("needs", [f"Check it went live on {site}, then paste the link"]) if past else ("handed_over", [])
     needs = []
     if any(NEED.search(x["text"]) for x in p["parts"]):
         needs.append("Fill in the [NEED] gap")
+    if p["status"] == "idea":
+        if p["handed_over_at"]:
+            needs.append(f"You handed an earlier version to {site}: take it out of its scheduler")
+        return "idea", needs
     if p["handed_over_at"]:
         needs.append(f"Changed after you handed it over: update it in {site}'s scheduler too")
     if past:
         return "missed", needs + ["Its time passed. Pick a new time or skip it"]
-    if p["status"] == "idea":
-        return "idea", needs
     if p["status"] == "approved":
         if needs:
             return "needs", needs
@@ -268,6 +282,8 @@ def create(con, platform: str, *, parts: list[dict] | None = None, title: str = 
     with db.tx(con):
         if sequence_id is not None and not con.execute("SELECT 1 FROM sequences WHERE id = ? AND deleted_at IS NULL", (sequence_id,)).fetchone():
             raise Invalid("no such campaign")
+        if idea_id is not None and not con.execute("SELECT 1 FROM ideas WHERE id = ?", (idea_id,)).fetchone():
+            raise Invalid("no such idea")
         pid = con.execute("INSERT INTO posts(platform, status, title, idea_id, sequence_id, local_date, local_time, tz, scheduled_at, created, updated) "
                           "VALUES (?,?,?,?,?,?,?,?,?,?,?)", (platform, status, title.strip()[:200], idea_id, sequence_id, local_date, local_time, tz, when, t, t)).lastrowid
         _write_parts(con, pid, parts)
@@ -290,15 +306,15 @@ def update(con, post_id: int, version: int, changes: dict, now: datetime | None 
     """Change text, media, time, title, note, openings or campaign. `version` is the one the caller read, `editor` the open tab that autosaves."""
     if len(editor) > 64:
         raise Invalid("the editor id is at most 64 characters")
-    allowed = {"parts", "local_date", "local_time", "tz", "title", "note", "hooks", "sequence_id", "status"}
+    allowed = {"parts", "local_date", "local_time", "tz", "title", "note", "hooks", "sequence_id", "idea_id", "status"}
     if set(changes) - allowed:
         raise Invalid(f"cannot change: {', '.join(sorted(set(changes) - allowed))}")
     with db.tx(con):
         cur = load(con, post_id, now)
         if cur["version"] != version:
-            raise Conflict("This post changed somewhere else. Reload it to see the latest.")
-        if cur["status"] == "published" and set(changes) - {"note", "title", "sequence_id"}:
-            raise Conflict("This post is already out, so it can't change here.")
+            raise Conflict(CHANGED)
+        if cur["status"] == "published" and set(changes) - {"note", "title", "sequence_id", "idea_id"}:
+            raise Conflict(OUT)
         sets: dict = {}
         if "title" in changes:
             sets["title"] = str(changes["title"] or "").strip()[:200]
@@ -313,6 +329,11 @@ def update(con, post_id: int, version: int, changes: dict, now: datetime | None 
                 raise Invalid("no such campaign")
             if sid != cur["sequence_id"]:  # "none" where none is shown keeps the memory of a deleted campaign
                 sets["sequence_id"] = sid
+        if "idea_id" in changes:
+            idea = changes["idea_id"]
+            if idea is not None and (type(idea) is not int or not 0 < idea < 2**63 or not con.execute("SELECT 1 FROM ideas WHERE id = ?", (idea,)).fetchone()):
+                raise Invalid("no such idea")
+            sets["idea_id"] = idea
         if {"local_date", "local_time", "tz"} & set(changes):
             d, t = changes.get("local_date", cur["local_date"]), changes.get("local_time", cur["local_time"])
             tz = changes.get("tz") or cur["tz"]
@@ -325,6 +346,8 @@ def update(con, post_id: int, version: int, changes: dict, now: datetime | None 
         if "status" in changes:
             if changes["status"] not in ("idea", "draft", "skipped"):
                 raise Invalid("approve, hand over and log a post with their own actions")
+            if changes["status"] == "idea" and cur["status"] == "handed_over":
+                raise Conflict(HELD.format(SITE[cur["platform"]]))
             sets["status"] = changes["status"]
         if "parts" in changes:
             parts = _clean_parts(cur["platform"], changes["parts"] or [])
@@ -333,7 +356,8 @@ def update(con, post_id: int, version: int, changes: dict, now: datetime | None 
             if {"parts": parts} != content_of(cur):
                 _revision(con, cur, "Before edit", editor)
                 _write_parts(con, post_id, parts)
-                if cur["status"] in ("approved", "handed_over", "idea"):
+                option = cur["status"] == "idea" and cur["local_date"]  # better words for that day are still an option
+                if "status" not in changes and not option and cur["status"] in ("approved", "handed_over", "idea"):
                     sets["status"] = "draft"  # every edit needs a fresh yes
         sets["updated"] = iso(utcnow())
         cols = ", ".join(f"{k} = ?" for k in sets)
@@ -344,10 +368,20 @@ def update(con, post_id: int, version: int, changes: dict, now: datetime | None 
         return load(con, post_id, now)
 
 
+def update_all(con, items: list[dict], now: datetime | None = None) -> list[dict]:
+    """Several posts at once, all or none, in this order. Each is {"id", "version", "changes"}."""
+    if not items:
+        raise Invalid("name at least one post")
+    if len({r["id"] for r in items}) != len(items):
+        raise Invalid("each post can be named only once")
+    with db.tx(con):
+        return [update(con, r["id"], r["version"], r["changes"], now) for r in items]
+
+
 def _set(con, post_id: int, version: int | None, kind: str, now: datetime | None, allowed: tuple, detail: dict | None = None, **sets) -> dict:
     cur = load(con, post_id, now)
     if version is not None and cur["version"] != version:
-        raise Conflict("This post changed somewhere else. Reload it to see the latest.")
+        raise Conflict(CHANGED)
     if cur["status"] not in allowed:
         raise Conflict(f"Not possible while this post is {cur['status'].replace('_', ' ')}.")
     sets["updated"] = iso(utcnow())
@@ -356,13 +390,32 @@ def _set(con, post_id: int, version: int | None, kind: str, now: datetime | None
     return load(con, post_id, now)
 
 
+def _check_day_free(con, post: dict, now: datetime | None) -> None:
+    """An option with a day is not put beside another post there by accident. The day is the project's, whatever zone each was planned in."""
+    if post["status"] != "idea" or not post["scheduled_at"]:
+        return
+
+    def day(p: dict) -> date:
+        return parse_iso(p["scheduled_at"]).astimezone(ZoneInfo(con.ws.tz)).date()
+    if day(post) < (now or utcnow()).astimezone(ZoneInfo(con.ws.tz)).date():
+        return  # its day is over: it is a spare again
+    marks = ",".join("?" * len(PLANNED))
+    there = load_many(con, f"deleted_at IS NULL AND scheduled_at IS NOT NULL AND platform = ? AND status IN ({marks})", (post["platform"], *PLANNED), now)
+    if any(day(p) == day(post) for p in there):
+        raise Conflict("Another post is planned for that day. Choose this one in Drafts first.")
+    sent = db.rows(con, "SELECT published_at FROM posts WHERE deleted_at IS NULL AND platform = ? AND status = 'published' AND published_at IS NOT NULL", post["platform"])
+    if any(parse_iso(r["published_at"]).astimezone(ZoneInfo(con.ws.tz)).date() == day(post) for r in sent):
+        raise Conflict("Another post already went out that day. Choose another day for this one.")
+
+
 def approve(con, post_id: int, version: int, now: datetime | None = None) -> dict:
     with db.tx(con):
         cur = load(con, post_id, now)
+        _check_day_free(con, cur, now)
         result = checks(cur, tuple(con.ws.settings["never_say"]))
         if not result["ok"]:
             raise Invalid("Fix this first: " + "; ".join(f["message"] for f in result["findings"] if f["severity"] == "hard"))
-        if cur["state"] == "missed":
+        if cur["state"] == "missed" or cur["status"] == "idea" and _past(cur, now or utcnow()):
             raise Conflict("Its time has passed. Pick a new time first.")
         out = _set(con, post_id, version, "approved", now, ("idea", "draft"), status="approved",
                    approved_at=iso(utcnow()), approved_snapshot=json.dumps(content_of(cur)))
@@ -456,15 +509,71 @@ def import_published(con, platform: str, text: str, url: str, *, published_at: s
         return pid
 
 
+def _others_aside(con, picked: dict, keep: set[int]) -> list[int]:
+    """The other wordings of a picked post are set aside, never deleted. Those with a day stay options for that day."""
+    ids = [r["id"] for r in db.rows(con, "SELECT id FROM posts WHERE option_group = ? AND platform = ? AND status = 'idea' AND local_date IS NULL "
+                                         "AND deleted_at IS NULL ORDER BY id", picked["option_group"], picked["platform"]) if r["id"] not in keep]
+    for i in ids:
+        con.execute("UPDATE posts SET status = 'skipped', version = version + 1, updated = ? WHERE id = ?", (iso(utcnow()), i))
+    return ids
+
+
 def pick(con, post_id: int, version: int, now: datetime | None = None) -> dict:
     """Choose one of several options: it becomes the draft, its siblings step aside (never deleted)."""
     with db.tx(con):
         cur = load(con, post_id, now)
+        _check_day_free(con, cur, now)
         out = _set(con, post_id, version, "picked", now, ("idea", "skipped"), status="draft")
-        if cur["option_group"]:
-            con.execute("UPDATE posts SET status = 'skipped', version = version + 1, updated = ? WHERE option_group = ? AND platform = ? "
-                        "AND id != ? AND status = 'idea' AND deleted_at IS NULL", (iso(utcnow()), cur["option_group"], cur["platform"], post_id))
+        _others_aside(con, cur, {post_id})
         return out
+
+
+def choose(con, chosen: list[dict], local_date: str, local_time: str, replace: list[dict] | None = None, now: datetime | None = None) -> list[dict]:
+    """Put `chosen` on a day of the project, and turn `replace` into options that keep their own day. Each is {"id", "version"}.
+
+    A chosen one may carry its own "local_time". All or nothing. An option or a post set aside becomes a draft; a draft or an approved post only moves.
+    What takes the place of a campaign's post joins that campaign. Gives back every post that changed."""
+    replace = replace or []
+    ids = [r["id"] for r in (*chosen, *replace)]
+    if not chosen:
+        raise Invalid("choose at least one post")
+    if len(set(ids)) != len(ids):
+        raise Invalid("each post can be named only once")
+    if not local_date or not local_time:
+        raise Invalid("give a day and a time")
+    with db.tx(con):
+        before = {}
+        for r in (*chosen, *replace):
+            cur = before[r["id"]] = load(con, r["id"], now)
+            if cur["version"] != r["version"]:
+                raise Conflict(CHANGED)
+            if cur["status"] == "handed_over":
+                raise Conflict(HELD.format(SITE[cur["platform"]]))
+            if cur["status"] == "published":
+                raise Conflict(OUT)
+        picked, leaving = [], [before[r["id"]] for r in replace]
+        for r in chosen:
+            cur = before[r["id"]]
+            changes = {"local_date": local_date, "local_time": r.get("local_time") or local_time, "tz": con.ws.tz}
+            # (a deleted campaign reads as none, but its posts come back with it)
+            if con.execute("SELECT sequence_id FROM posts WHERE id = ?", (cur["id"],)).fetchone()[0] is None:
+                step = next((p["sequence_id"] for p in sorted(leaving, key=lambda p: p["platform"] != cur["platform"]) if p["sequence_id"] is not None), None)
+                if step is not None:
+                    changes["sequence_id"] = step
+            if cur["status"] in ("idea", "skipped"):
+                changes["status"] = "draft"
+                picked.append(cur)
+            update(con, cur["id"], cur["version"], changes, now)
+        for r in replace:
+            cur = before[r["id"]]
+            if cur["status"] == "approved":
+                _set(con, cur["id"], cur["version"], "unapproved", now, ("approved",), status="idea")
+            else:
+                update(con, cur["id"], cur["version"], {"status": "idea"}, now)
+        for cur in picked:
+            _event(con, cur["id"], "picked")
+            ids += _others_aside(con, cur, set(ids))
+        return [load(con, i, now) for i in ids]
 
 
 def duplicate(con, post_id: int, now: datetime | None = None) -> dict:
@@ -561,20 +670,37 @@ def sequence_restore(con, sid: int) -> dict:
         return _sequence(con, sid)
 
 
-def shift(con, sid: int, days: int, from_post_id: int | None = None, now: datetime | None = None) -> list[dict]:
-    """Move this post and every later one in the campaign by whole days: all of them or none."""
+def shift(con, sid: int, days: int, from_post_id: int | None = None, now: datetime | None = None, only: list[int] | None = None) -> list[dict]:
+    """Move this post and every later one in the campaign by whole days: all of them or none.
+
+    Options go with the plan of their day and platform. One that has passed, or would land in the past or at a time that does not exist, stays where it is, and stops nothing.
+    `only` names the posts that may move, for undoing a move: just those it moved."""
     if not -365 <= days <= 365 or not days:
         raise Invalid("move by 1 to 365 days")
     with db.tx(con):
         _sequence(con, sid)
         ps = [p for p in load_many(con, "sequence_id = ? AND deleted_at IS NULL", (sid,), now) if p["scheduled_at"] and p["status"] not in ("published", "skipped")]
-        if from_post_id is not None:
+        if only is not None:
+            ps = [p for p in ps if p["id"] in set(only)]
+        elif from_post_id is not None:
             start = next((p["scheduled_at"] for p in ps if p["id"] == from_post_id), None)
             if start is None:
                 raise Invalid("that post has no planned time in this campaign")
-            ps = [p for p in ps if p["scheduled_at"] >= start]
+            goes = {p["id"] for p in ps if p["scheduled_at"] >= start}
+            for p in ps:
+                beside = [q["id"] in goes for q in ps if q["status"] != "idea" and (q["platform"], q["local_date"]) == (p["platform"], p["local_date"])]
+                if p["status"] == "idea" and p["id"] != from_post_id and beside:
+                    (goes.add if any(beside) else goes.discard)(p["id"])
+            ps = [p for p in ps if p["id"] in goes]
         out = []
         for p in ps:
             d = (date.fromisoformat(p["local_date"]) + timedelta(days=days)).isoformat()
+            if p["status"] == "idea":
+                try:
+                    lands = parse_iso(to_utc(d, p["local_time"], p["tz"]))
+                except Invalid:  # the clocks skip that time
+                    continue
+                if min(parse_iso(p["scheduled_at"]), lands) < (now or utcnow()):
+                    continue
             out.append(update(con, p["id"], p["version"], {"local_date": d}, now))
         return out

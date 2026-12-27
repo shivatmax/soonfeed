@@ -52,11 +52,11 @@ function Line({ seq, all, back }: { seq: Sequence; all: Post[]; back: { to: stri
     if (window.matchMedia?.("(max-width: 899px)").matches) requestAnimationFrame(() => preview.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
 
-  /** Moves by whole days and offers the opposite move. */
+  /** Moves by whole days and offers the opposite move, for just the posts that moved. Other options for those days travel along, uncounted. */
   const shift = async (by: number, fromPostId?: number) => {
-    const run = async (n: number) => { try { return await actions.shift(seq.id, n, fromPostId); } catch (e) { await actions.refresh(); throw e; } };
+    const run = async (n: number, only?: number[]) => { try { return await actions.shift(seq.id, n, fromPostId, only); } catch (e) { await actions.refresh(); throw e; } };
     const before = mine, moved = await run(by);
-    toast.say(`Moved ${postsWord(moved.length)} ${days(Math.abs(by))} ${by > 0 ? "later" : "earlier"}.`, { label: "Undo", run: async () => handAgain(actions, before, await run(-by)) });
+    toast.say(`Moved ${postsWord(moved.filter((p) => p.status !== "idea").length)} ${days(Math.abs(by))} ${by > 0 ? "later" : "earlier"}.`, { label: "Undo", run: async () => handAgain(actions, before, await run(-by, moved.map((p) => p.id))) });
   };
 
   /** Two neighbours change places in time. If the second half fails the first is put back, as it was. */

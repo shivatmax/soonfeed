@@ -34,6 +34,7 @@ POST
 ```
 
    A fact you don't have stays `[NEED: what]`. To move a post: `soonfeed post edit PROJECT 12 --version 3 --date YYYY-MM-DD`.
+   A second choice for a day: `soonfeed post draft PROJECT --json FILE --option` with that `date` and a `time`. The person picks one in Drafts.
    Dates and times are in the project's time zone; a post planned in another zone moves to it.
 7. `soonfeed post list PROJECT --campaign 1` shows the whole plan. `ready` is false while something blocks a post; `soonfeed post check PROJECT 12` says what.
 8. Stop. Give the person the table with the gaps left, and ask them to look and approve each post in the app (`soonfeed serve`).

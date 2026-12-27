@@ -13,9 +13,9 @@ export function slot(p: Post): { date: string; time: string } | null {
 export const fixed = (p: Post) => p.status === "published";
 export const READY: ReadonlySet<Post["state"]> = new Set(["approved", "planned", "handed_over", "posted"]);
 
-/** A campaign's posts: those on the line in time order, and those with no day yet. Set aside ones are left out. */
+/** A campaign's posts: those on the line in time order, and those with no day yet. Set aside ones and other options for a day are left out: those are in Drafts. */
 export function split(all: Post[], sequenceId: number) {
-  const mine = all.filter((p) => p.sequence_id === sequenceId && p.status !== "skipped");
+  const mine = all.filter((p) => p.sequence_id === sequenceId && p.status !== "skipped" && !(p.status === "idea" && p.local_date));
   const placed = mine.filter((p) => slot(p)).sort((a, b) => postMs(a)! - postMs(b)! || a.id - b.id);
   return { mine, placed, loose: mine.filter((p) => !slot(p)) };
 }

@@ -27,7 +27,7 @@ const router = createBrowserRouter([
   { path: "/:slug", element: <Shell />, errorElement: broken, children: [
     { index: true, element: <Navigate to="today" replace /> },
     { errorElement: broken, children: [
-      ...["today", "ideas", "calendar", "campaigns", "then", "library", "settings"].map((n) => ({ path: n, element: page(n) })),
+      ...["today", "ideas", "calendar", "drafts", "campaigns", "then", "library", "settings"].map((n) => ({ path: n, element: page(n) })),
       { path: "campaigns/:id", element: page("campaigns") }, { path: "library/:tab", element: page("library") }, { path: "write/:id", element: page("write") },
     ] },
     { path: "*", element: <Home /> },
